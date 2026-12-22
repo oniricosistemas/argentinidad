@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#101c2a" />
+    <meta name="description" content="Un run & gun pixel art sobre la historia argentina y la búsqueda de estabilidad." />
+    <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml" />
+    <title>Lo atamo con alambre — El peso de la historia</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main class="cabinet" id="app">
+      <header class="topbar">
+        <a class="wordmark" href="#inicio" aria-label="Volver al inicio">LA HISTORIA <span>NO SE ARREGLA SOLA</span></a>
+        <button class="sound-toggle" id="sound-toggle" type="button" aria-pressed="false">♪ SONIDO: OFF</button>
+      </header>
+
+      <section class="game-frame" aria-label="Zona de juego">
+        <canvas id="game-canvas" width="320" height="180" aria-label="Escenario pixel art de la selva" role="img"></canvas>
+        <div class="hud" id="hud" hidden aria-live="polite">
+          <span id="hud-level">NIVEL 01 · LA SELVA</span>
+          <span id="hud-lives">♥ ♥ ♥</span>
+          <span id="hud-weapon">ARMA · CONVENCIONAL</span>
+          <span id="hud-score">PUNTAJE · 000000</span>
+        </div>
+        <div class="screen-layer" id="screen-layer">
+          <section class="screen-panel title-panel" data-screen="title">
+            <p class="eyebrow">UNA HISTORIA DE IDA Y VUELTA</p>
+            <h1>Lo atamo<br /><em>con alambre</em></h1>
+            <p class="subtitle">El peso de la historia</p>
+            <p class="pitch">Diez épocas. Tres vidas. Un país que siempre está por estabilizarse.</p>
+            <div class="actions">
+              <button class="button primary" id="start-button" type="button">JUGAR</button>
+              <button class="button secondary" id="help-button" type="button">CONTROLES</button>
+            </div>
+            <p class="microcopy">Prototipo en desarrollo · hecho a mano, como corresponde</p>
+          </section>
+
+          <section class="screen-panel select-panel" data-screen="select" hidden>
+            <p class="eyebrow">ELEGÍ TU COMPAÑERA O COMPAÑERO</p>
+            <h2>¿Quién sale a buscar estabilidad?</h2>
+            <div class="hero-grid" id="hero-grid"></div>
+            <div class="actions">
+              <button class="button secondary" id="select-back" type="button">VOLVER</button>
+              <button class="button primary" id="confirm-hero" type="button">A JUGAR</button>
+            </div>
+          </section>
+
+          <section class="screen-panel help-panel" data-screen="help" hidden>
+            <p class="eyebrow">CONTROLES</p>
+            <h2>Sobreviví a la historia</h2>
+            <ul class="controls-list">
+              <li><kbd>←</kbd> <kbd>→</kbd> / <kbd>A</kbd> <kbd>D</kbd><span>Moverse</span></li>
+              <li><kbd>↑</kbd> / <kbd>W</kbd> / <kbd>ESPACIO</kbd><span>Saltar</span></li>
+              <li><kbd>↓</kbd> / <kbd>S</kbd><span>Agacharse</span></li>
+              <li><kbd>X</kbd> / <kbd>J</kbd><span>Disparar</span></li>
+              <li><kbd>ESC</kbd><span>Pausar</span></li>
+            </ul>
+            <p class="microcopy">En esta primera entrega, la aventura empieza en la selva.</p>
+            <button class="button primary" id="help-back" type="button">VOLVER</button>
+          </section>
+
+          <section class="screen-panel pause-panel" data-screen="paused" hidden>
+            <p class="eyebrow">PAUSA TÉCNICA</p><h2>El país puede esperar.</h2>
+            <div class="actions"><button class="button primary" id="resume-button" type="button">SEGUIR</button><button class="button secondary" id="pause-home" type="button">SALIR</button></div>
+          </section>
+
+          <section class="screen-panel result-panel" data-screen="gameover" hidden>
+            <p class="eyebrow">SE TERMINÓ EL CRÉDITO</p><h2>Game over</h2><p>La estabilidad vuelve a quedar para la próxima.</p>
+            <button class="button primary" id="retry-button" type="button">VOLVER A INTENTAR</button>
+          </section>
+
+          <section class="screen-panel result-panel" data-screen="victory" hidden>
+            <p class="eyebrow">PRIMERA ETAPA SUPERADA</p><h2>¡Buen comienzo!</h2><p>La historia sigue. La estabilidad también.</p>
+            <button class="button primary" id="victory-home" type="button">VOLVER AL INICIO</button>
+          </section>
+        </div>
+      </section>
+      <footer class="footer"><span>RUN & GUN · PIXEL ART CRIOLLO</span><span>HECHO CON PACIENCIA, NO CON DEUDA</span></footer>
+    </main>
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>

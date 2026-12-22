@@ -1,0 +1,32 @@
+export const CHARACTERS = [
+  {
+    id: 'malena',
+    name: 'Malena «La Chispa»',
+    role: 'Inventora de barrio',
+    trait: 'Equilibrada',
+    color: '#62e6c6',
+    speed: 1,
+    jump: 1,
+    description: 'Improvisa una solución antes de que llegue el próximo trámite.',
+  },
+  {
+    id: 'ciro',
+    name: 'Ciro «Benteveo»',
+    role: 'Mensajero de frontera',
+    trait: 'Más veloz',
+    color: '#ffd166',
+    speed: 1.22,
+    jump: 1.12,
+    description: 'Corre ligero y alcanza plataformas que otros dejan pasar.',
+  },
+  {
+    id: 'tana',
+    name: 'Tana «La Herramienta»',
+    role: 'Mecánica ferroviaria',
+    trait: 'Salto potente',
+    color: '#ff7b72',
+    speed: 0.9,
+    jump: 1.28,
+    description: 'Salta alto y convierte cualquier chatarra en una oportunidad.',
+  },
+];
