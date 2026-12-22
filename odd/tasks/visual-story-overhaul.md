@@ -18,7 +18,7 @@ T1 — S5: fix and redesign character selection feedback, selection state and po
 T2 — S3: add Historia screen, narrative chapters and navigation back/title/start. Route: inline. Status: done. Commit: `5ecd2a3`.
 T3 — S4: add per-era descriptions and blocking level intro cards on every level transition. Route: inline. Status: done. Commit: `5ecd2a3`.
 T4 — S1, S2: build a rich original pixel-art renderer: ten distinct atmospheric backgrounds, ground/platform detail, layered sprites, bosses, particles, title/menu backdrop and polished retro HUD. Route: inline (delegation unavailable for foreign clone without consent). Status: done. Commit: `0389d42`.
-T5 — S6: test and visually verify desktop/mobile/public build compatibility; update docs and commit; publish only after authorization. Route: inline. Status: blocked on explicit authorization to publish the new branch to the live GitHub Pages build (local verification done).
+T5 — S6: test and visually verify desktop/mobile/public build compatibility; update docs and commit; publish only after authorization. Route: inline. Status: done. Published on `main` at `cc0a2ad`; live verification passed.
 
 ## Log
 
@@ -39,3 +39,5 @@ L2. Existing baseline: 25/25 tests, full 10-level browser marathon to victory us
 L3. `0389d42` adds an original 1000-line renderer with ten era backdrops, parallax, ambient particles, detailed ground/platforms, hero/enemy/boss sprites, title scene and hero/story art. `5ecd2a3` adds Historia, level intro cards, state transitions, visible hero selection, new retro CSS/HUD and 28 tests. Browser verified desktop title/story/select/intro/gameplay; level 2 transition showed its own intro card; mobile 390×844 selection/intro fits and touch controls display. Console has no errors. 28/28 tests pass.
 
 L4. Verification: `npm test` 28/28, `node --check` all `src/*.js`, `git diff --check` clean. Browser: title/story/4 chapters, hero cards show selected class/aria-pressed/check badge, switching to Ciro updates confirm label, first intro and level 2 intro show descriptions, gameplay renders new backdrop/sprites/HUD, mobile layout fits and touch controls become flex. Contact sheet of all 10 backdrops and 30 enemy/boss sprites rendered without exceptions. Ready to merge/push only after owner says go.
+
+L5. Owner authorized publishing the overhaul. Fast-forwarded `main` to `cc0a2ad`, pushed, waited for GitHub Pages build. Live page verified at `https://oniricosistemas.github.io/argentinidad/`: HTTP 200, no console errors, all modules 200 including `renderer.js` and `story.js`, Historia visible (chapter 1/4), one visibly selected hero with 96px canvas portrait, and level 1 intro description shown.
