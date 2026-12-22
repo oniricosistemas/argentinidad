@@ -1,0 +1,11 @@
+{
+  "packages": [
+    {
+      "source": "npm:pi-antigravity@0.17.0",
+      "extensions": [
+        "src/index.ts",
+        "src/features/generate-image.ts"
+      ]
+    }
+  ]
+}
