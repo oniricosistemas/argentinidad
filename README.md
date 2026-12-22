@@ -8,6 +8,6 @@ Use Node.js 22+ for tests. From this directory, run `python3 -m http.server 8000
 
 ## Controls
 
-WASD or arrow keys to move; Space to jump; X to fire; Down/S to crouch; 1–5 to change weapons; Escape to pause.
+WASD or arrow keys to move; Space to jump; X to fire; Down/S to crouch; 1–5 to change weapons; Escape to pause. On touch devices, use the on-screen controls. Standard gamepads use the stick/D-pad, A to jump, X to fire, B to crouch and LB/RB to change weapons.
 
-The game is under active development. See [`odd/tasks/argentinidad-run-and-gun.md`](odd/tasks/argentinidad-run-and-gun.md) for the tracked brief and progress.
+The game is under active development. Scores are saved locally in the browser. See [`odd/tasks/argentinidad-run-and-gun.md`](odd/tasks/argentinidad-run-and-gun.md) for the tracked brief and progress.

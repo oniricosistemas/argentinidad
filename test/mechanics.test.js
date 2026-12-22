@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { activatePowerup, newlyReachedCheckpoints, resolvePlayerHit } from '../src/mechanics.js';
+import { activatePowerup, applyKonamiReward, newlyReachedCheckpoints, resolvePlayerHit } from '../src/mechanics.js';
 
 test('speed and protection pickups activate their timed effects and life pickups increment safely', () => {
   const run = { lives: 3, speed: 0, shield: 0 };
@@ -8,6 +8,11 @@ test('speed and protection pickups activate their timed effects and life pickups
   assert.ok(activatePowerup(run, 'shield').shield > 0);
   assert.equal(activatePowerup(run, 'life').lives, 4);
   assert.equal(activatePowerup({ ...run, lives: 5 }, 'life').lives, 5);
+});
+
+test('the original Konami surprise grants a capped life and a historical score bonus', () => {
+  assert.deepEqual(applyKonamiReward({ lives: 3, score: 100 }), { lives: 4, score: 2083 });
+  assert.deepEqual(applyKonamiReward({ lives: 5, score: 0 }), { lives: 5, score: 1983 });
 });
 
 test('an active shield absorbs one hit without consuming a life', () => {

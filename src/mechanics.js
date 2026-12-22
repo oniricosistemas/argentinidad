@@ -11,6 +11,10 @@ export function activatePowerup(run, id) {
   return run;
 }
 
+export function applyKonamiReward(run) {
+  return { lives: Math.min(5, run.lives + 1), score: run.score + 1983 };
+}
+
 export function resolvePlayerHit({ lives, shield }) {
   if (shield > 0) return { lives, shield: 0, absorbed: true };
   return { lives: Math.max(0, lives - 1), shield: 0, absorbed: false };

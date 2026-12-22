@@ -1,7 +1,7 @@
 import { POWERUPS, WEAPONS, buildShots, getWeapon } from './combat.js';
 import { ENEMY_TYPES, getEnemyType } from './actors.js';
 import { LEVELS, canExitStage, nextLevelIndex } from './levels.js';
-import { activatePowerup, CHECKPOINTS, newlyReachedCheckpoints, resolvePlayerHit } from './mechanics.js';
+import { activatePowerup, applyKonamiReward, CHECKPOINTS, newlyReachedCheckpoints, resolvePlayerHit } from './mechanics.js';
 
 const WIDTH = 320;
 const HEIGHT = 180;
@@ -18,6 +18,7 @@ export class Game {
     this.frame = 0;
     this.lastTime = 0;
     this.elapsed = 0;
+    this.gamepadState = { previousWeapon: false, nextWeapon: false, pause: false };
     this.onKeyDown = (event) => this.keys.add(event.code);
     this.onKeyUp = (event) => this.keys.delete(event.code);
     window.addEventListener('keydown', this.onKeyDown);
@@ -144,6 +145,22 @@ export class Game {
     this.keys.clear();
   }
 
+  pressControl(code, pressed) {
+    if (pressed) this.keys.add(code);
+    else this.keys.delete(code);
+  }
+
+  applySecretCode() {
+    const reward = applyKonamiReward({ lives: this.lives, score: this.score });
+    this.lives = reward.lives;
+    this.score = reward.score;
+    this.callbacks.onLives?.(this.lives);
+    this.callbacks.onScore?.(this.score);
+    this.callbacks.onPowerUp?.('MODO 1983: VIDA EXTRA + 1983 PUNTOS');
+    this.emit('power');
+    return reward;
+  }
+
   destroy() {
     this.stop();
     window.removeEventListener('keydown', this.onKeyDown);
@@ -157,6 +174,11 @@ export class Game {
     if (!this.paused) this.update(dt);
     this.draw(time);
     this.frame = requestAnimationFrame((next) => this.loop(next));
+  }
+
+  readGamepad() {
+    if (typeof navigator === 'undefined' || typeof navigator.getGamepads !== 'function') return null;
+    try { return Array.from(navigator.getGamepads()).find((pad) => pad?.connected) || null; } catch { return null; }
   }
 
   update(dt) {
@@ -176,12 +198,18 @@ export class Game {
     }
 
     const p = this.player;
-    const left = this.keys.has('ArrowLeft') || this.keys.has('KeyA');
-    const right = this.keys.has('ArrowRight') || this.keys.has('KeyD');
-    const down = this.keys.has('ArrowDown') || this.keys.has('KeyS');
-    const up = this.keys.has('ArrowUp') || this.keys.has('KeyW');
-    const jump = up || this.keys.has('Space');
-    const fire = this.keys.has('KeyX') || this.keys.has('KeyJ');
+    const pad = this.readGamepad();
+    const padButton = (index) => Boolean(pad?.buttons?.[index]?.pressed || (pad?.buttons?.[index]?.value ?? 0) > 0.6);
+    const axisX = pad?.axes?.[0] || 0;
+    const axisY = pad?.axes?.[1] || 0;
+    const left = this.keys.has('ArrowLeft') || this.keys.has('KeyA') || axisX < -0.3 || padButton(14);
+    const right = this.keys.has('ArrowRight') || this.keys.has('KeyD') || axisX > 0.3 || padButton(15);
+    const down = this.keys.has('ArrowDown') || this.keys.has('KeyS') || axisY > 0.35 || padButton(13) || padButton(1);
+    const up = this.keys.has('ArrowUp') || this.keys.has('KeyW') || axisY < -0.35 || padButton(12);
+    const jump = up || this.keys.has('Space') || padButton(0);
+    const fire = this.keys.has('KeyX') || this.keys.has('KeyJ') || padButton(2) || padButton(7);
+    if (padButton(9) && !this.gamepadState.pause) { this.gamepadState.pause = true; this.callbacks.onPauseRequest?.(); return; }
+    this.gamepadState.pause = padButton(9);
     const horizontalAim = left || right;
     const direction = {
       x: horizontalAim ? (right ? 1 : -1) : (up || down ? 0 : p.facing),
@@ -196,6 +224,11 @@ export class Game {
         this.publishWeapon();
       }
     }
+    const previousWeapon = padButton(4), nextWeapon = padButton(5);
+    if (previousWeapon && !this.gamepadState.previousWeapon) this.cycleWeapon(-1);
+    if (nextWeapon && !this.gamepadState.nextWeapon) this.cycleWeapon(1);
+    this.gamepadState.previousWeapon = previousWeapon;
+    this.gamepadState.nextWeapon = nextWeapon;
 
     if (left) p.facing = -1;
     if (right) p.facing = 1;
@@ -388,10 +421,12 @@ export class Game {
     if (mini?.alive && !mini.active && this.player.x >= mini.x - 145) {
       mini.active = true;
       this.callbacks.onBossWarning?.(mini.name);
+      this.callbacks.onBossState?.({ name: mini.name, hp: mini.hp, maxHp: mini.maxHp, phase: this.getBossPhase(mini).name });
     }
     if (mini && !mini.alive && final?.alive && !final.active && this.player.x >= final.x - 145) {
       final.active = true;
       this.callbacks.onBossWarning?.(final.name);
+      this.callbacks.onBossState?.({ name: final.name, hp: final.hp, maxHp: final.maxHp, phase: this.getBossPhase(final).name });
     }
   }
 
@@ -533,6 +568,11 @@ export class Game {
       this.checkpointX = CHECKPOINTS[index];
       this.callbacks.onCheckpoint?.(index + 1);
     }
+  }
+
+  cycleWeapon(direction) {
+    this.weaponIndex = (this.weaponIndex + direction + WEAPONS.length) % WEAPONS.length;
+    this.publishWeapon();
   }
 
   publishWeapon() {

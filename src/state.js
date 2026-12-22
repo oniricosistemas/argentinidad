@@ -10,6 +10,8 @@ export function transition(state, action) {
       return state.screen === 'title' ? { ...state, screen: 'select' } : state;
     case 'OPEN_HELP':
       return state.screen === 'title' ? { ...state, screen: 'help' } : state;
+    case 'OPEN_RANKING':
+      return state.screen === 'title' ? { ...state, screen: 'ranking' } : state;
     case 'SELECT_HERO':
       if (state.screen !== 'select' || !Number.isInteger(action.index)) return state;
       if (action.index < 0 || action.index >= HERO_COUNT) return state;

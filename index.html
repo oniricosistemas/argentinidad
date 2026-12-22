@@ -23,8 +23,24 @@
           <span id="hud-lives">♥ ♥ ♥</span>
           <span id="hud-weapon">ARMA · CONVENCIONAL</span>
           <span id="hud-score">PUNTAJE · 000000</span>
+          <button class="hud-pause" id="pause-button" type="button" aria-label="Pausar juego">Ⅱ</button>
+        </div>
+        <div class="boss-hud" id="boss-hud" hidden>
+          <span id="boss-name">JEFE</span>
+          <div class="boss-bar" role="progressbar" aria-label="Salud del jefe" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><span id="boss-health"></span></div>
         </div>
         <div class="game-message" id="hud-message" aria-live="polite"></div>
+        <div class="touch-controls" id="touch-controls" aria-label="Controles táctiles">
+          <div class="touch-move">
+            <button type="button" data-control="ArrowLeft" aria-label="Mover a la izquierda">◀</button>
+            <button type="button" data-control="ArrowRight" aria-label="Mover a la derecha">▶</button>
+            <button type="button" data-control="ArrowDown" aria-label="Agacharse">▼</button>
+          </div>
+          <div class="touch-actions">
+            <button type="button" data-control="Space" aria-label="Saltar">SALTO</button>
+            <button type="button" data-control="KeyX" aria-label="Disparar">FUEGO</button>
+          </div>
+        </div>
         <div class="screen-layer" id="screen-layer">
           <section class="screen-panel title-panel" data-screen="title">
             <p class="eyebrow">UNA HISTORIA DE IDA Y VUELTA</p>
@@ -34,6 +50,7 @@
             <div class="actions">
               <button class="button primary" id="start-button" type="button">JUGAR</button>
               <button class="button secondary" id="help-button" type="button">CONTROLES</button>
+              <button class="button secondary" id="ranking-button" type="button">RANKING</button>
             </div>
             <p class="microcopy">Prototipo en desarrollo · hecho a mano, como corresponde</p>
           </section>
@@ -57,10 +74,21 @@
               <li><kbd>↓</kbd> / <kbd>S</kbd><span>Agacharse</span></li>
               <li><kbd>X</kbd> / <kbd>J</kbd><span>Disparar</span></li>
               <li><kbd>1</kbd>–<kbd>5</kbd><span>Cambiar arma</span></li>
+              <li><kbd>JOYSTICK</kbd><span>Stick/D-pad · A salta · X dispara · B agacha · LB/RB armas</span></li>
+              <li><kbd>TOUCH</kbd><span>Controles en pantalla</span></li>
               <li><kbd>ESC</kbd><span>Pausar</span></li>
             </ul>
             <p class="microcopy">En esta primera entrega, la aventura empieza en la selva.</p>
             <button class="button primary" id="help-back" type="button">VOLVER</button>
+          </section>
+
+          <section class="screen-panel ranking-panel" data-screen="ranking" hidden>
+            <p class="eyebrow">RANKING LOCAL</p>
+            <h2>Las mejores recuperaciones</h2>
+            <p class="microcopy">Se guarda en este navegador; no se envían puntajes a ningún servidor.</p>
+            <ol class="ranking-list" id="ranking-list"></ol>
+            <p class="ranking-empty" id="ranking-empty" hidden>Todavía no hay puntajes. ¡A jugar!</p>
+            <button class="button primary" id="ranking-back" type="button">VOLVER</button>
           </section>
 
           <section class="screen-panel pause-panel" data-screen="paused" hidden>
