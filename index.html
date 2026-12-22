@@ -3,8 +3,8 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#101c2a" />
-    <meta name="description" content="Un run & gun pixel art sobre la historia argentina y la búsqueda de estabilidad." />
+    <meta name="theme-color" content="#0b1423" />
+    <meta name="description" content="Lo atamo con alambre: un run & gun pixel art original por diez épocas de la historia argentina." />
     <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml" />
     <title>Lo atamo con alambre — El peso de la historia</title>
     <link rel="stylesheet" href="./styles.css" />
@@ -13,23 +13,39 @@
     <main class="cabinet" id="app">
       <header class="topbar">
         <a class="wordmark" href="#inicio" aria-label="Volver al inicio">LA HISTORIA <span>NO SE ARREGLA SOLA</span></a>
-        <button class="sound-toggle" id="sound-toggle" type="button" aria-pressed="false">♪ SONIDO: OFF</button>
+        <div class="topbar-right">
+          <span class="topbar-tag">16-BIT · RUN &amp; GUN · ORIGINAL</span>
+          <button class="sound-toggle" id="sound-toggle" type="button" aria-pressed="false">♪ SONIDO: OFF</button>
+        </div>
       </header>
 
       <section class="game-frame" aria-label="Zona de juego">
-        <canvas id="game-canvas" width="320" height="180" aria-label="Escenario pixel art de la selva" role="img"></canvas>
+        <canvas id="game-canvas" width="320" height="180" aria-label="Escenario pixel art del juego" role="img"></canvas>
+        <div class="frame-glow" aria-hidden="true"></div>
+        <div class="crt-lines" aria-hidden="true"></div>
+
         <div class="hud" id="hud" hidden aria-live="polite">
-          <span id="hud-level">NIVEL 01 · LA SELVA</span>
-          <span id="hud-lives">♥ ♥ ♥</span>
-          <span id="hud-weapon">ARMA · CONVENCIONAL</span>
-          <span id="hud-score">PUNTAJE · 000000</span>
-          <button class="hud-pause" id="pause-button" type="button" aria-label="Pausar juego">Ⅱ</button>
+          <div class="hud-cluster hud-left">
+            <span class="hud-kicker">ÉPOCA</span>
+            <span id="hud-level">NIVEL 01 · ANTES DEL RELOJ</span>
+          </div>
+          <div class="hud-cluster hud-center">
+            <span id="hud-lives">♥ ♥ ♥</span>
+            <span id="hud-weapon">ARMA 1 · CONVENCIONAL</span>
+          </div>
+          <div class="hud-cluster hud-right">
+            <span id="hud-score">PUNTUACIÓN · 000000</span>
+            <button class="hud-pause" id="pause-button" type="button" aria-label="Pausar juego">Ⅱ</button>
+          </div>
         </div>
+
         <div class="boss-hud" id="boss-hud" hidden>
-          <span id="boss-name">JEFE</span>
+          <div class="boss-heading"><span class="boss-kicker">AMENAZA DE ÉPOCA</span><span id="boss-name">JEFE</span></div>
           <div class="boss-bar" role="progressbar" aria-label="Salud del jefe" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><span id="boss-health"></span></div>
         </div>
+
         <div class="game-message" id="hud-message" aria-live="polite"></div>
+
         <div class="touch-controls" id="touch-controls" aria-label="Controles táctiles">
           <div class="touch-move">
             <button type="button" data-control="ArrowLeft" aria-label="Mover a la izquierda">◀</button>
@@ -41,45 +57,74 @@
             <button type="button" data-control="KeyX" aria-label="Disparar">FUEGO</button>
           </div>
         </div>
+
         <div class="screen-layer" id="screen-layer">
           <section class="screen-panel title-panel" data-screen="title">
-            <p class="eyebrow">UNA HISTORIA DE IDA Y VUELTA</p>
-            <h1>Lo atamo<br /><em>con alambre</em></h1>
+            <p class="eyebrow">UNA AVENTURA ORIGINAL EN DIEZ ÉPOCAS</p>
+            <h1 class="game-logo"><span>Lo atamo</span><em>con alambre</em></h1>
             <p class="subtitle">El peso de la historia</p>
-            <p class="pitch">Diez épocas. Tres vidas. Un país que siempre está por estabilizarse.</p>
-            <div class="actions">
-              <button class="button primary" id="start-button" type="button">JUGAR</button>
+            <p class="pitch">Diez épocas. Tres vidas. Un país que siempre está por estabilizarse. Cruzá la historia, esquivá el Desbalance y arreglá el Estabilizador antes de que vuelva a reiniciarse todo.</p>
+            <div class="title-actions">
+              <button class="button primary big" id="start-button" type="button"><span>▶</span> JUGAR</button>
+              <button class="button secondary" id="story-button" type="button">HISTORIA</button>
               <button class="button secondary" id="help-button" type="button">CONTROLES</button>
               <button class="button secondary" id="ranking-button" type="button">RANKING</button>
             </div>
-            <p class="microcopy">Prototipo en desarrollo · hecho a mano, como corresponde</p>
+            <p class="microcopy">HECHO CON PÍXELES, PACIENCIA Y ALAMBRE · SIN ASSETS PRESTADOS</p>
           </section>
 
           <section class="screen-panel select-panel" data-screen="select" hidden>
-            <p class="eyebrow">ELEGÍ TU COMPAÑERA O COMPAÑERO</p>
+            <p class="eyebrow">ELEGÍ TU COMPAÑERO DE RUTA</p>
             <h2>¿Quién sale a buscar estabilidad?</h2>
+            <p class="panel-lead">Cada héroe cambia cómo se siente la aventura. Elige con clic, toque o ← → y confirmá.</p>
             <div class="hero-grid" id="hero-grid"></div>
-            <div class="actions">
-              <button class="button secondary" id="select-back" type="button">VOLVER</button>
-              <button class="button primary" id="confirm-hero" type="button">A JUGAR</button>
+            <div class="actions panel-actions">
+              <button class="button secondary" id="select-back" type="button">← VOLVER</button>
+              <button class="button primary" id="confirm-hero" type="button">JUGAR CON <span id="selected-hero-name">MALENA</span> →</button>
+            </div>
+          </section>
+
+          <section class="screen-panel story-panel" data-screen="story" hidden>
+            <div class="story-art-wrap">
+              <canvas id="story-canvas" width="320" height="120" aria-label="Ilustración de la historia" role="img"></canvas>
+              <span class="story-step" id="story-step">01 / 04</span>
+            </div>
+            <div class="story-content">
+              <p class="eyebrow" id="story-kicker">CAPÍTULO 01 · LA ANOMALÍA</p>
+              <h2 id="story-title">El país se desbalancea</h2>
+              <p class="story-text" id="story-text"></p>
+              <p class="story-hint" id="story-hint"></p>
+            </div>
+            <div class="actions story-actions">
+              <button class="button secondary" id="story-prev" type="button">← ANTERIOR</button>
+              <button class="button primary" id="story-next" type="button">SIGUIENTE →</button>
+              <button class="button secondary" id="story-start" type="button">JUGAR</button>
+              <button class="button text-button" id="story-back" type="button">VOLVER AL TÍTULO</button>
             </div>
           </section>
 
           <section class="screen-panel help-panel" data-screen="help" hidden>
-            <p class="eyebrow">CONTROLES</p>
-            <h2>Sobreviví a la historia</h2>
-            <ul class="controls-list">
-              <li><kbd>←</kbd> <kbd>→</kbd> / <kbd>A</kbd> <kbd>D</kbd><span>Moverse</span></li>
-              <li><kbd>↑</kbd> / <kbd>W</kbd> / <kbd>ESPACIO</kbd><span>Saltar</span></li>
-              <li><kbd>↓</kbd> / <kbd>S</kbd><span>Agacharse</span></li>
-              <li><kbd>X</kbd> / <kbd>J</kbd><span>Disparar</span></li>
-              <li><kbd>1</kbd>–<kbd>5</kbd><span>Cambiar arma</span></li>
-              <li><kbd>JOYSTICK</kbd><span>Stick/D-pad · A salta · X dispara · B agacha · LB/RB armas</span></li>
-              <li><kbd>TOUCH</kbd><span>Controles en pantalla</span></li>
-              <li><kbd>ESC</kbd><span>Pausar</span></li>
-            </ul>
-            <p class="microcopy">En esta primera entrega, la aventura empieza en la selva.</p>
-            <button class="button primary" id="help-back" type="button">VOLVER</button>
+            <p class="eyebrow">MANUAL DE CAMPAÑA</p>
+            <h2>Cómo sobrevivir a diez épocas</h2>
+            <div class="help-grid">
+              <ul class="controls-list">
+                <li><kbd>←</kbd><kbd>→</kbd> / <kbd>A</kbd><kbd>D</kbd><span>Moverse</span></li>
+                <li><kbd>↑</kbd> / <kbd>W</kbd> / <kbd>ESPACIO</kbd><span>Saltar</span></li>
+                <li><kbd>↓</kbd> / <kbd>S</kbd><span>Agacharse y disparar abajo</span></li>
+                <li><kbd>X</kbd> / <kbd>J</kbd><span>Disparar</span></li>
+                <li><kbd>1</kbd>–<kbd>5</kbd><span>Cambiar arma</span></li>
+                <li><kbd>ESC</kbd><span>Pausar</span></li>
+              </ul>
+              <ul class="controls-list">
+                <li><kbd>JOYSTICK</kbd><span>Stick/D-pad · A salta · X dispara · B agacha · LB/RB armas</span></li>
+                <li><kbd>TOUCH</kbd><span>Controles en pantalla</span></li>
+                <li><kbd>♥ ♥ ♥</kbd><span>Tres vidas por partida</span></li>
+                <li><kbd>CHECKPOINT</kbd><span>La bandera mint marca tu regreso</span></li>
+                <li><kbd>CÓDIGO</kbd><span>¿Te acordás del secreto de Konami? Probá ↑↑↓↓←→←→BA.</span></li>
+              </ul>
+            </div>
+            <p class="microcopy">Cada época tiene una mecánica nueva: leé la tarjeta antes de salir a correr.</p>
+            <button class="button primary" id="help-back" type="button">← VOLVER AL TÍTULO</button>
           </section>
 
           <section class="screen-panel ranking-panel" data-screen="ranking" hidden>
@@ -88,16 +133,33 @@
             <p class="microcopy">Se guarda en este navegador; no se envían puntajes a ningún servidor.</p>
             <ol class="ranking-list" id="ranking-list"></ol>
             <p class="ranking-empty" id="ranking-empty" hidden>Todavía no hay puntajes. ¡A jugar!</p>
-            <button class="button primary" id="ranking-back" type="button">VOLVER</button>
+            <button class="button primary" id="ranking-back" type="button">← VOLVER AL TÍTULO</button>
+          </section>
+
+          <section class="screen-panel intro-panel" data-screen="intro" hidden>
+            <p class="eyebrow" id="intro-count">ÉPOCA 01 / 10</p>
+            <p class="intro-era" id="intro-era">Etapa precolombina · hasta 1516</p>
+            <h2 id="intro-name">Antes del reloj</h2>
+            <p class="intro-description" id="intro-description"></p>
+            <div class="intro-details">
+              <div><span class="detail-label">NUEVA MECÁNICA</span><strong id="intro-mechanic"></strong></div>
+              <div><span class="detail-label">JEFES DE LA ÉPOCA</span><strong id="intro-bosses"></strong></div>
+            </div>
+            <div class="intro-footer">
+              <span class="intro-tip">CORRÉ. SALTÁ. DISPARÁ. AGACHATE.</span>
+              <button class="button primary big" id="intro-continue" type="button">ADELANTE →</button>
+            </div>
           </section>
 
           <section class="screen-panel pause-panel" data-screen="paused" hidden>
-            <p class="eyebrow">PAUSA TÉCNICA</p><h2>El país puede esperar.</h2>
-            <div class="actions"><button class="button primary" id="resume-button" type="button">SEGUIR</button><button class="button secondary" id="pause-home" type="button">SALIR</button></div>
+            <p class="eyebrow">PAUSA TÉCNICA</p>
+            <h2>El país puede esperar.</h2>
+            <p class="panel-lead">Tomate un mate y volvé cuando quieras. La partida queda congelada.</p>
+            <div class="actions panel-actions"><button class="button primary" id="resume-button" type="button">SEGUIR</button><button class="button secondary" id="pause-home" type="button">SALIR</button></div>
           </section>
 
           <section class="screen-panel result-panel" data-screen="gameover" hidden>
-            <p class="eyebrow">SE TERMINÓ EL CRÉDITO</p><h2>Game over</h2><p>La estabilidad vuelve a quedar para la próxima.</p>
+            <p class="eyebrow">SE TERMINÓ EL CRÉDITO</p><h2>Game over</h2><p>La estabilidad vuelve a quedar para la próxima. Pero el ranking ya guardó tu intento.</p>
             <button class="button primary" id="retry-button" type="button">VOLVER A INTENTAR</button>
           </section>
 
@@ -107,7 +169,7 @@
           </section>
         </div>
       </section>
-      <footer class="footer"><span>RUN & GUN · PIXEL ART CRIOLLO</span><span>HECHO CON PACIENCIA, NO CON DEUDA</span></footer>
+      <footer class="footer"><span>LO ATAMO CON ALAMBRE · EL PESO DE LA HISTORIA</span><span>UN RUN &amp; GUN CRIOLLO · 2026</span></footer>
     </main>
     <script type="module" src="./src/main.js"></script>
   </body>

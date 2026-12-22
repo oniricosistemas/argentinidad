@@ -12,6 +12,13 @@ export function transition(state, action) {
       return state.screen === 'title' ? { ...state, screen: 'help' } : state;
     case 'OPEN_RANKING':
       return state.screen === 'title' ? { ...state, screen: 'ranking' } : state;
+    case 'OPEN_STORY':
+      return state.screen === 'title' ? { ...state, screen: 'story' } : state;
+    case 'SHOW_LEVEL_INTRO':
+      if (state.screen !== 'playing' && state.screen !== 'paused') return state;
+      return { ...state, screen: 'intro', level: action.level ?? state.level };
+    case 'DISMISS_LEVEL_INTRO':
+      return state.screen === 'intro' ? { ...state, screen: 'playing' } : state;
     case 'SELECT_HERO':
       if (state.screen !== 'select' || !Number.isInteger(action.index)) return state;
       if (action.index < 0 || action.index >= HERO_COUNT) return state;

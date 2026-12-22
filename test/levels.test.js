@@ -23,6 +23,8 @@ test('ten original eras have distinct themes and escalating mechanics', () => {
   LEVELS.forEach((level, index) => {
     assert.deepEqual([level.miniBoss.name, level.boss.name], agreedBosses[index]);
     assert.ok(level.name && level.era && level.palette && level.enemyTypes.length > 0);
+    assert.ok(level.description && level.description.length > 40);
+    assert.ok(level.mechanic.label);
   });
 });
 

@@ -25,6 +25,15 @@ test('the title screen opens the local ranking without starting a run', () => {
   assert.equal(ranking.level, 0);
 });
 
+test('the title opens the story and a run pauses on a blocking level intro', () => {
+  assert.equal(transition(createInitialState(), { type: 'OPEN_STORY' }).screen, 'story');
+  const playing = transition(transition(createInitialState(), { type: 'OPEN_SELECT' }), { type: 'START_RUN' });
+  const intro = transition(playing, { type: 'SHOW_LEVEL_INTRO', level: 3 });
+  assert.equal(intro.screen, 'intro');
+  assert.equal(intro.level, 3);
+  assert.equal(transition(intro, { type: 'DISMISS_LEVEL_INTRO' }).screen, 'playing');
+});
+
 test('a selected hero starts a fresh level-one run', () => {
   const selecting = transition(createInitialState(), { type: 'OPEN_SELECT' });
   const chosen = transition(selecting, { type: 'SELECT_HERO', index: 1 });
