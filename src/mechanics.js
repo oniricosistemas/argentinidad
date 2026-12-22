@@ -1,12 +1,19 @@
 import { POWERUPS } from './combat.js';
 
 export const CHECKPOINTS = [500, 950];
+export const PICKUP_VERTICAL_TOLERANCE = 48;
+
+export function isPickupReachable(player, pickupX, pickupY) {
+  const playerCenterX = player.x + player.w / 2;
+  const playerCenterY = player.y + player.h / 2;
+  return Math.abs(playerCenterX - pickupX) <= 14 && Math.abs(playerCenterY - pickupY) <= PICKUP_VERTICAL_TOLERANCE;
+}
 export const COMBAT_BALANCE = {
-  playerInvulnerabilitySeconds: 3.6,
-  bossAttackIntervalSeconds: 3.4,
-  bossProjectileSpeed: 48,
-  enemyProjectileSpeed: 46,
-  bossHealthScale: 0.68,
+  playerInvulnerabilitySeconds: 4.5,
+  bossAttackIntervalSeconds: 4,
+  bossProjectileSpeed: 45,
+  enemyProjectileSpeed: 42,
+  bossHealthScale: 0.55,
 };
 
 export function scaleBossHealth(baseHealth, finalPhaseBoss = false) {
@@ -25,6 +32,12 @@ export function activatePowerup(run, id) {
 
 export function applyKonamiReward(run) {
   return { lives: Math.min(5, run.lives + 1), score: run.score + 1983 };
+}
+
+export function playerTouchesEnemy(player, enemy, floor) {
+  const horizontalOverlap = player.x < enemy.x + enemy.w && player.x + player.w > enemy.x;
+  if (enemy.kind !== 'air') return horizontalOverlap && Math.abs((player.y + player.h) - floor) < 2;
+  return horizontalOverlap && player.y < enemy.y + enemy.h && player.y + player.h > enemy.y;
 }
 
 export function resolvePlayerHit({ lives, shield }) {

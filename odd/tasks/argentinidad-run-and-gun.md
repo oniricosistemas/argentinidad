@@ -47,9 +47,9 @@ S14. “deberiamos poder correrlo online, se puede correr en github?” The app 
 
 T1 — S1, S7, S9: Establish the browser game shell, authored pixel-art presentation, home/character-select/instructions/pause/terminal screens, and a playable first-level movement/combat slice. Route: inline. Status: done. Commits: `f40d394` (feature spec), `2339eb0` (playable slice).
 T2 — S2, S3, S4: Implement three distinct selectable characters, movement/animation, collisions, lives/invulnerability/checkpoints, five weapons, and three power-up types. Route: inline. Status: done. Commit: `3b81fce`.
-T3 — S5, S6, S12, S13: Implement the ten themed levels, escalating mechanics, at least eight distinct enemy behaviors, one miniboss and one final boss per era, and a three-phase final encounter. Route: inline. Status: in_progress. Commits: `722fdd1` (catalog), `5f8216c` (runtime); bounded difficulty follow-up pending.
+T3 — S5, S6, S12, S13: Implement the ten themed levels, escalating mechanics, at least eight distinct enemy behaviors, one miniboss and one final boss per era, and a three-phase final encounter. Route: inline. Status: in_progress. Commits: `722fdd1` (catalog), `5f8216c` (runtime), `2105b36` (initial balance); follow-up pending.
 T4 — S7, S8, S10: Complete HUD, local ranking, original synthesized retro music/SFX and mute control; add feasible bonus features without delaying core completeness. Route: inline. Status: done. Commit: `6577fc9`.
-T5 — S9, S11, S14: Verify full completion in-browser, keep the static app GitHub Pages-compatible, document controls/technologies/AI tools and Pages setup, and record development time; do not publish without user authorization. Route: inline. Status: pending. Commit: pending.
+T5 — S9, S11, S14: Verify full completion in-browser, keep the static app GitHub Pages-compatible, document controls/technologies/AI tools and Pages setup, and record development time; do not publish without user authorization. Route: inline. Status: in_progress. Commit: pending.
 
 ## Log
 
@@ -263,6 +263,12 @@ L14. T4 closed on commit `6577fc9`. Native ASSESS of the committed slice returne
 
 L15. T5 browser play exposed a balance issue in Level 2: after reaching its final boss with one remaining life under continuous movement/fire, the run ended shortly afterward. Level 1 remains completable. Reopening T3 to reduce enemy/boss pressure while retaining distinct patterns; no feature scope change. Engram mirror remains pending; local task file is canonical.
 
-L16. T3 tuning regression RED: browser Level 2 reached the final boss with one remaining life and ended in Game Over shortly afterward. Added a unit test for a larger player recovery window, slower boss cadence/projectiles, and reduced health for non-final bosses; applied the tuning (3.6s invulnerability, 3.4s boss cadence, projectile speeds 48/46, 68% HP for ordinary bosses) and verified the helper tests GREEN.
+L16. T3 tuning regression RED: browser Level 2 reached the final boss with one remaining life and ended in Game Over shortly afterward. Added unit tests for a larger player recovery window, slower boss cadence/projectiles, reduced ordinary-boss HP, jump evasion and midair pickup reach. Applied the final tuning (4.5s invulnerability, 4s boss cadence, projectile speeds 45/42, 55% HP for ordinary bosses, final boss unchanged) and verified helper tests GREEN.
 
-L17. Browser replay with the balance patch and jumping/Konami reached Level 2 with remaining lives and defeated the Level 2 miniboss, but still ended at that era's final boss during the automated continuous-input playtest. This confirms Level 1→2 and the miniboss flow; it does not prove a full ten-level completion. Treat the full-run check as pending for a more deliberate playthrough; do not claim the browser-marathon test passed.
+L17. Before the final pickup/jump fix, browser replays reached Level 2's final boss but died during continuous-input play. This prompted the ground-jump collision and midair-pickup changes; the full ten-level playthrough remained unverified at that point.
+
+L18. T3 phase/balance work is committed in `2105b36`; its native assessment was medium/under-budget with no review due. The later jump/pickup follow-up is still pending its own commit.
+
+L19. T5 final evidence: README documents local run, controls, technologies/AI, static GitHub Pages setup and explicitly notes no remote/publication. Final suite passes 22/22; the static page loads on a mobile touch viewport with no console errors and only localhost requests. Browser tests demonstrated title/selector/help/ranking, mute toggle, Konami reward, boss HUD, and Level 1→2 progression. A full ten-level browser playthrough was not completed; one continuous-input attempt reached Game Over at the Level 2 final boss. No GitHub remote is configured, and no push/publication is authorized; the public play URL and exact development time remain pending.
+
+L20. After ground-only collision and expanded jump pickup reach, browser challenge used jump/dodge and strategic Konami bonus: Level 1 bosses were defeated, Level 2's miniboss and final boss were defeated, and the player advanced to Level 3 with two lives. This is representative finishability evidence, but not a full ten-level playthrough.

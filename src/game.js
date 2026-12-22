@@ -1,7 +1,7 @@
 import { POWERUPS, WEAPONS, buildShots, getWeapon } from './combat.js';
 import { ENEMY_TYPES, getEnemyType } from './actors.js';
 import { LEVELS, bossPhaseAtHealth, canExitStage, nextLevelIndex } from './levels.js';
-import { activatePowerup, applyKonamiReward, CHECKPOINTS, COMBAT_BALANCE, newlyReachedCheckpoints, resolvePlayerHit, scaleBossHealth } from './mechanics.js';
+import { activatePowerup, applyKonamiReward, CHECKPOINTS, COMBAT_BALANCE, isPickupReachable, newlyReachedCheckpoints, playerTouchesEnemy, resolvePlayerHit, scaleBossHealth } from './mechanics.js';
 
 const WIDTH = 320;
 const HEIGHT = 180;
@@ -411,8 +411,7 @@ export class Game {
           enemy.x += Math.sin(enemy.phase * 2) * 10 * dt;
       }
       enemy.x = Math.max(8, Math.min(this.worldWidth - 24, enemy.x));
-      const overlaps = p.x < enemy.x + enemy.w && p.x + p.w > enemy.x && p.y < enemy.y + enemy.h && p.y + p.h > enemy.y;
-      if (overlaps && p.invulnerable <= 0) this.damagePlayer();
+      if (playerTouchesEnemy(p, enemy, FLOOR) && p.invulnerable <= 0) this.damagePlayer();
     }
     const blockingBoss = this.enemies.find((enemy) => enemy.isBoss && enemy.alive && enemy.active);
     if (blockingBoss && p.x > blockingBoss.x - p.w - 2) p.x = blockingBoss.x - p.w - 2;
@@ -442,8 +441,7 @@ export class Game {
     boss.cooldown -= dt;
     if (boss.cooldown <= 0) this.fireBossPattern(boss);
     const p = this.player;
-    const touchesPlayer = p.x < boss.x + boss.w && p.x + p.w > boss.x && p.y < boss.y + boss.h && p.y + p.h > boss.y;
-    if (touchesPlayer && p.invulnerable <= 0) this.damagePlayer();
+    if (playerTouchesEnemy(p, boss, FLOOR) && p.invulnerable <= 0) this.damagePlayer();
   }
 
   fireEnemyPattern(enemy) {
@@ -452,7 +450,7 @@ export class Game {
     const aimed = Math.atan2((p.y + p.h / 2) - originY, (p.x + p.w / 2) - originX);
     const angles = enemy.behavior === 'paper-fan' ? [-0.38, -0.18, 0, 0.18, 0.38] : enemy.behavior === 'turret-burst' ? [-0.16, 0, 0.16] : [0];
     for (const offset of angles) this.spawnEnemyBullet(originX, originY, Math.cos(aimed + offset) * COMBAT_BALANCE.enemyProjectileSpeed, Math.sin(aimed + offset) * COMBAT_BALANCE.enemyProjectileSpeed, enemy.color || '#ff8b67');
-    enemy.cooldown = enemy.behavior === 'turret-burst' ? 4.2 : enemy.behavior === 'paper-fan' ? 3.8 : 3.4;
+    enemy.cooldown = enemy.behavior === 'turret-burst' ? 4.8 : enemy.behavior === 'paper-fan' ? 4.5 : 4;
   }
 
   fireBossPattern(boss) {
@@ -536,7 +534,7 @@ export class Game {
   updatePickups() {
     const p = this.player;
     for (const pickup of this.pickups) {
-      if (pickup.taken || Math.abs((p.x + p.w / 2) - pickup.x) > 10 || Math.abs((p.y + p.h / 2) - (FLOOR - 9)) > 22) continue;
+      if (pickup.taken || !isPickupReachable(p, pickup.x, FLOOR - 9)) continue;
       pickup.taken = true;
       if (pickup.type === 'weapon') {
         this.weaponIndex = Math.max(0, WEAPONS.findIndex((weapon) => weapon.id === pickup.id));

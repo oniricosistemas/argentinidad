@@ -1,14 +1,29 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { activatePowerup, applyKonamiReward, COMBAT_BALANCE, newlyReachedCheckpoints, resolvePlayerHit, scaleBossHealth } from '../src/mechanics.js';
+import { activatePowerup, applyKonamiReward, COMBAT_BALANCE, isPickupReachable, newlyReachedCheckpoints, playerTouchesEnemy, resolvePlayerHit, scaleBossHealth } from '../src/mechanics.js';
 
 test('combat recovery and ranged pressure leave a reaction window', () => {
-  assert.ok(COMBAT_BALANCE.playerInvulnerabilitySeconds >= 3.5);
-  assert.ok(COMBAT_BALANCE.bossAttackIntervalSeconds >= 3.2);
-  assert.ok(COMBAT_BALANCE.bossProjectileSpeed <= 50);
-  assert.ok(COMBAT_BALANCE.enemyProjectileSpeed <= 50);
-  assert.equal(scaleBossHealth(12), 8);
+  assert.ok(COMBAT_BALANCE.playerInvulnerabilitySeconds >= 4.5);
+  assert.ok(COMBAT_BALANCE.bossAttackIntervalSeconds >= 3.8);
+  assert.ok(COMBAT_BALANCE.bossProjectileSpeed <= 45);
+  assert.ok(COMBAT_BALANCE.enemyProjectileSpeed <= 45);
+  assert.equal(scaleBossHealth(12), 7);
   assert.equal(scaleBossHealth(30, true), 30);
+});
+
+test('jumping players can still collect ground power-ups within the generous pickup radius', () => {
+  const jumpingPlayer = { x: 160, y: 96, w: 12, h: 21 };
+  assert.equal(isPickupReachable(jumpingPlayer, 170, 146), true);
+  assert.equal(isPickupReachable({ ...jumpingPlayer, x: 80 }, 170, 146), false);
+});
+
+test('jumping clears ground collisions while airborne threats still use overlap collision', () => {
+  const player = { x: 100, y: 120, w: 12, h: 21 };
+  const ground = { x: 100, y: 139, w: 14, h: 16, kind: 'ground' };
+  const flyer = { x: 100, y: 120, w: 16, h: 12, kind: 'air' };
+  assert.equal(playerTouchesEnemy(player, ground, 155), false);
+  assert.equal(playerTouchesEnemy({ ...player, y: 134 }, ground, 155), true);
+  assert.equal(playerTouchesEnemy(player, flyer, 155), true);
 });
 
 test('speed and protection pickups activate their timed effects and life pickups increment safely', () => {
