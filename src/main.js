@@ -6,6 +6,7 @@ import { STORY_CHAPTERS, storyChapter } from './story.js';
 import { createInitialState, transition } from './state.js';
 import { readScores, recordScore } from './scoreboard.js';
 import { drawHeroPortrait, drawStoryArtwork } from './renderer.js';
+import { drawHeroSelectorPreview, HERO_SELECTOR_CANVAS, onHeroSheetReady } from './hero-art.js';
 
 const $ = (selector) => document.querySelector(selector);
 const canvas = $('#game-canvas');
@@ -62,6 +63,22 @@ const game = new Game(canvas, {
 });
 appReady = true;
 
+function drawHeroCardPortrait(canvas, hero) {
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return false;
+  if (drawHeroSelectorPreview(ctx, hero)) return true;
+  drawHeroPortrait(ctx, hero, 0);
+  return false;
+}
+
+function refreshHeroCardPortraits() {
+  for (const button of document.querySelectorAll('.hero-card')) {
+    const hero = CHARACTERS.find((candidate) => candidate.id === button.dataset.hero);
+    const portrait = button.querySelector('.hero-portrait');
+    if (hero && portrait) drawHeroCardPortrait(portrait, hero);
+  }
+}
+
 function buildHeroCards() {
   const grid = $('#hero-grid');
   grid.replaceChildren(...CHARACTERS.map((hero, index) => {
@@ -75,10 +92,10 @@ function buildHeroCards() {
     button.setAttribute('aria-label', `${hero.name}, ${hero.trait}${selected ? ', seleccionado' : ''}`);
     const portrait = document.createElement('canvas');
     portrait.className = 'hero-portrait';
-    portrait.width = 96;
-    portrait.height = 72;
+    portrait.width = HERO_SELECTOR_CANVAS.width;
+    portrait.height = HERO_SELECTOR_CANVAS.height;
     portrait.setAttribute('aria-hidden', 'true');
-    drawHeroPortrait(portrait.getContext('2d'), hero, 0);
+    drawHeroCardPortrait(portrait, hero);
     const info = document.createElement('span');
     info.innerHTML = `<strong>${hero.name}</strong><small>${hero.role} · ${hero.trait}</small><p>${hero.description}</p>`;
     const stats = document.createElement('span');
@@ -296,6 +313,9 @@ function animateBackdrop(time) {
   requestAnimationFrame(animateBackdrop);
 }
 
+onHeroSheetReady(() => {
+  if (state.screen === 'select') refreshHeroCardPortraits();
+});
 buildHeroCards();
 bindTouchControls();
 syncUI();

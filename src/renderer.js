@@ -1,4 +1,7 @@
 import { HERO_VISUALS } from './characters.js';
+import { drawBossSpriteImage, getBossSpriteHeight } from './boss-art.js';
+import { drawHeroSpriteImage } from './hero-art.js';
+import { drawEnemyArtwork } from './enemy-art.js';
 
 const W = 320;
 const H = 180;
@@ -603,6 +606,42 @@ function weaponColors(weaponId) {
   }[weaponId] || { body: '#d9dce4', dark: '#596470', trim: '#f2c766', muzzle: '#ffe7a0' };
 }
 
+function drawHeroWeapon(ctx, { sx, top, crouch, facing, weaponId, weapon, bodyColor, outline, aimUp, aimDown, shotFlash }) {
+  const gunY = top + (crouch ? 11 : 14);
+  const dir = aimUp ? -1 : aimDown ? 1 : 0;
+  const gunX = sx + facing * 5;
+  rect(ctx, sx + facing * 3 - 2, gunY - 2, 6, 5, outline); rect(ctx, sx + facing * 4 - 2, gunY - 1, 4, 3, bodyColor);
+  const drawGun = (x, y, horizontal) => {
+    if (horizontal) {
+      rect(ctx, x, y - 2, facing > 0 ? 13 : -13, 5, outline);
+      rect(ctx, x, y - 1, facing > 0 ? 12 : -12, 3, weapon.body);
+      rect(ctx, x + (facing > 0 ? 1 : -6), y, 5, 1, weapon.dark);
+      rect(ctx, x + (facing > 0 ? 7 : -10), y - 1, 3, 2, weapon.trim);
+    } else {
+      rect(ctx, x - 2, y - (dir < 0 ? 10 : -9), 5, 12, outline);
+      rect(ctx, x - 1, y - (dir < 0 ? 9 : -10), 3, 10, weapon.body);
+      rect(ctx, x, y - (dir < 0 ? 9 : -10), 1, 4, weapon.trim);
+    }
+  };
+  if (weaponId === 'spread') { drawGun(gunX, gunY + dir * 2, dir === 0); rect(ctx, gunX + facing * 10, gunY + 2, facing * 2, 2, weapon.dark); }
+  else if (weaponId === 'laser') { drawGun(gunX, gunY + dir * 2, dir === 0); rect(ctx, gunX + facing * 2, gunY - 5, 5, 2, '#ffd3f8'); }
+  else if (weaponId === 'flame') { drawGun(gunX - facing, gunY + dir * 2, dir === 0); rect(ctx, gunX + facing * 7, gunY + 1, facing * 3, 4, '#d48545'); }
+  else if (weaponId === 'rocket') { drawGun(gunX - facing, gunY + dir * 2, dir === 0); rect(ctx, gunX + facing * 1, gunY - 4, facing * 8, 2, '#e6c489'); }
+  else drawGun(gunX, gunY + dir * 2, dir === 0);
+  if (shotFlash > 0) {
+    const mx = dir === 0 ? gunX + facing * 13 : gunX;
+    const my = dir === 0 ? gunY : gunY + dir * 11;
+    rect(ctx, mx - 2, my - 2, 5, 5, '#fff2b5'); rect(ctx, mx, my - 4, 1, 9, '#ffc45d'); rect(ctx, mx - 4, my, 9, 1, '#ffc45d');
+  }
+}
+
+function drawHeroShield(ctx, sx, by, shield) {
+  if (!(shield > 0)) return;
+  ctx.strokeStyle = '#76f0d7'; ctx.lineWidth = 1; ctx.globalAlpha = 0.65;
+  ctx.strokeRect(sx - 11, by - 34, 22, 36); ctx.strokeRect(sx - 8, by - 37, 16, 42); ctx.globalAlpha = 1;
+  rect(ctx, sx - 9, by - 35, 3, 2, '#d8fff4'); rect(ctx, sx + 7, by - 27, 2, 4, '#d8fff4');
+}
+
 export function drawHeroSprite(ctx, hero, p, camera, time, options = {}) {
   const { weaponId = 'standard', aimUp = false, aimDown = false, outline = '#111722' } = options;
   const visual = hero.visual || HERO_VISUALS[hero.id] || HERO_VISUALS.malena;
@@ -622,6 +661,17 @@ export function drawHeroSprite(ctx, hero, p, camera, time, options = {}) {
   const top = by - (crouch ? 21 : 28) + bob;
   const legY = by - (crouch ? 5 : 8);
   const tilt = p.dying ? Math.max(0, 0.7 - (p.invulnerable || 0)) : 0;
+
+  if (drawHeroSpriteImage(ctx, hero, p, camera, time, options)) {
+    ctx.save();
+    ctx.translate(sx, by);
+    ctx.scale(1.25, 1.25);
+    ctx.translate(-sx, -by);
+    drawHeroWeapon(ctx, { sx, top, crouch, facing, weaponId, weapon, bodyColor, outline, aimUp, aimDown, shotFlash: p.shotFlash });
+    drawHeroShield(ctx, sx, by, options.shield);
+    ctx.restore();
+    return;
+  }
 
   ctx.save();
   ctx.translate(sx, by);
@@ -718,39 +768,10 @@ export function drawHeroSprite(ctx, hero, p, camera, time, options = {}) {
   rect(ctx, sx - facing * 4 - 1, torsoY + 1, 3, 2, visual.accent);
 
   // weapon, arm and muzzle
-  const gunY = top + (crouch ? 11 : 14);
-  const dir = aimUp ? -1 : aimDown ? 1 : 0;
-  const gunX = sx + facing * 5;
-  rect(ctx, sx + facing * 3 - 2, gunY - 2, 6, 5, outline); rect(ctx, sx + facing * 4 - 2, gunY - 1, 4, 3, bodyColor);
-  const drawGun = (x, y, horizontal) => {
-    if (horizontal) {
-      rect(ctx, x, y - 2, facing > 0 ? 13 : -13, 5, outline);
-      rect(ctx, x, y - 1, facing > 0 ? 12 : -12, 3, weapon.body);
-      rect(ctx, x + (facing > 0 ? 1 : -6), y, 5, 1, weapon.dark);
-      rect(ctx, x + (facing > 0 ? 7 : -10), y - 1, 3, 2, weapon.trim);
-    } else {
-      rect(ctx, x - 2, y - (dir < 0 ? 10 : -9), 5, 12, outline);
-      rect(ctx, x - 1, y - (dir < 0 ? 9 : -10), 3, 10, weapon.body);
-      rect(ctx, x, y - (dir < 0 ? 9 : -10), 1, 4, weapon.trim);
-    }
-  };
-  if (weaponId === 'spread') { drawGun(gunX, gunY + dir * 2, dir === 0); rect(ctx, gunX + facing * 10, gunY + 2, facing * 2, 2, weapon.dark); }
-  else if (weaponId === 'laser') { drawGun(gunX, gunY + dir * 2, dir === 0); rect(ctx, gunX + facing * 2, gunY - 5, 5, 2, '#ffd3f8'); }
-  else if (weaponId === 'flame') { drawGun(gunX - facing, gunY + dir * 2, dir === 0); rect(ctx, gunX + facing * 7, gunY + 1, facing * 3, 4, '#d48545'); }
-  else if (weaponId === 'rocket') { drawGun(gunX - facing, gunY + dir * 2, dir === 0); rect(ctx, gunX + facing * 1, gunY - 4, facing * 8, 2, '#e6c489'); }
-  else drawGun(gunX, gunY + dir * 2, dir === 0);
-  if (p.shotFlash > 0) {
-    const mx = dir === 0 ? gunX + facing * 13 : gunX;
-    const my = dir === 0 ? gunY : gunY + dir * 11;
-    rect(ctx, mx - 2, my - 2, 5, 5, '#fff2b5'); rect(ctx, mx, my - 4, 1, 9, '#ffc45d'); rect(ctx, mx - 4, my, 9, 1, '#ffc45d');
-  }
+  drawHeroWeapon(ctx, { sx, top, crouch, facing, weaponId, weapon, bodyColor, outline, aimUp, aimDown, shotFlash: p.shotFlash });
 
   // shield bubble + invulnerability glint
-  if (options.shield > 0) {
-    ctx.strokeStyle = '#76f0d7'; ctx.lineWidth = 1; ctx.globalAlpha = 0.65;
-    ctx.strokeRect(sx - 11, by - 34, 22, 36); ctx.strokeRect(sx - 8, by - 37, 16, 42); ctx.globalAlpha = 1;
-    rect(ctx, sx - 9, by - 35, 3, 2, '#d8fff4'); rect(ctx, sx + 7, by - 27, 2, 4, '#d8fff4');
-  }
+  drawHeroShield(ctx, sx, by, options.shield);
   ctx.restore();
 }
 
@@ -770,6 +791,8 @@ export function drawEnemySprite(ctx, enemy, camera, time) {
   const color = enemy.color || '#d36758';
   const type = enemy.typeId || enemy.behavior;
   ctx.globalAlpha = 0.32; rect(ctx, x + 1, FLOOR - 1, enemy.w + 1, 3, '#09111a'); ctx.globalAlpha = 1;
+
+  if (drawEnemyArtwork(ctx, enemy, x, y, t)) return;
 
   if (enemy.kind === 'air') {
     const wing = Math.sin(t * 13 + phase) > 0 ? 0 : 3;
@@ -848,47 +871,52 @@ function drawBossSprite(ctx, boss, x, y, time) {
   ctx.globalAlpha = 0.12 + (Math.sin(t * 4) + 1) * 0.04;
   circle(ctx, x + w / 2, y + h / 2 + bob, w * 0.78, isFinal ? (phase % 2 ? '#ff5b86' : '#59e5ef') : light);
   ctx.globalAlpha = 1;
-  // legs/base
-  rect(ctx, x + 5, y + h - 4 + bob, 8, 7, outline); rect(ctx, x + w - 13, y + h - 4 + bob, 8, 7, outline);
-  rect(ctx, x + 6, y + h - 3 + bob, 6, 5, dark); rect(ctx, x + w - 12, y + h - 3 + bob, 6, 5, dark);
-  // torso
-  rect(ctx, x + 3, y + 10 + bob, w - 6, h - 10, outline);
-  rect(ctx, x + 4, y + 11 + bob, w - 8, h - 13, color);
-  rect(ctx, x + 4, y + 11 + bob, 5, h - 13, dark);
-  rect(ctx, x + w - 9, y + 12 + bob, 5, h - 15, shade(color, -0.2));
-  rect(ctx, x + 9, y + 15 + bob, w - 18, 4, light);
-  rect(ctx, x + 7, y + 23 + bob, w - 14, 2, '#202b39');
-  rect(ctx, x + w / 2 - 2, y + 18 + bob, 4, 4, '#f3cb6f');
-  // arms / cannons
-  rect(ctx, x + 1, y + 15 + bob, 7, 12, outline); rect(ctx, x + w - 8, y + 15 + bob, 7, 12, outline);
-  rect(ctx, x + 2, y + 16 + bob, 5, 9, dark); rect(ctx, x + w - 7, y + 16 + bob, 5, 9, dark);
-  rect(ctx, x - 4, y + 19 + bob, 8, 4, '#3a4552'); rect(ctx, x + w - 4, y + 18 + bob, 8, 4, '#3a4552');
-  rect(ctx, x - 4, y + 20 + bob, 3, 2, color); rect(ctx, x + w + 1, y + 19 + bob, 3, 2, color);
-  // head
-  rect(ctx, x + 8, y + 2 + bob, w - 16, 12, outline);
-  rect(ctx, x + 9, y + 3 + bob, w - 18, 10, shade(color, 0.1));
-  rect(ctx, x + 11, y + 5 + bob, 4, 3, '#fff0b8'); rect(ctx, x + w - 15, y + 5 + bob, 4, 3, '#fff0b8');
-  rect(ctx, x + 13, y + 6 + bob, 2, 2, '#202635'); rect(ctx, x + w - 14, y + 6 + bob, 2, 2, '#202635');
-  rect(ctx, x + 12, y + 10 + bob, w - 24, 2, '#4d342f');
-  // hat/crown ; final gets two horns
-  rect(ctx, x + 8, y + bob, w - 16, 3, '#29313f'); rect(ctx, x + 11, y - 3 + bob, 4, 4, '#f2c55e'); rect(ctx, x + w - 15, y - 3 + bob, 4, 4, '#f2c55e'); rect(ctx, x + w / 2 - 2, y - 4 + bob, 4, 5, '#f2c55e');
-  if (isFinal) { rect(ctx, x + 4, y + 2 + bob, 3, 6, '#202f45'); rect(ctx, x + w - 7, y + 2 + bob, 3, 6, '#202f45'); }
-  // name tag line / accessory by recognizable motif
-  if (boss.name?.includes('Cronófago')) rect(ctx, x + w / 2 - 5, y + 13 + bob, 10, 2, '#d8bd65');
-  if (boss.name?.includes('Conquistador') || boss.name?.includes('Virrey')) rect(ctx, x + 10, y + 1 + bob, w - 20, 3, '#9d5a49');
-  if (boss.name?.includes('Rosa')) rect(ctx, x + w - 12, y + 16 + bob, 7, 2, '#d5423e');
-  if (boss.name?.includes('Lavalle')) rect(ctx, x + 13, y + 1 + bob, w - 26, 3, '#d8d3ba');
-  if (boss.name?.includes('Sarmiento')) rect(ctx, x + 12, y + 11 + bob, w - 24, 3, '#e6e0c7');
-  if (boss.name?.includes('Tanque')) { rect(ctx, x + 1, y + 29 + bob, w - 2, 7, '#343f38'); rect(ctx, x + w - 13, y + 17 + bob, 15, 4, '#252f2b'); }
+  const hasConceptArt = drawBossSpriteImage(ctx, boss, x, y + bob, w, h);
+  if (!hasConceptArt) {
+    // Preserve the procedural sprite as a fallback while image sheets load or are unavailable.
+    // legs/base
+    rect(ctx, x + 5, y + h - 4 + bob, 8, 7, outline); rect(ctx, x + w - 13, y + h - 4 + bob, 8, 7, outline);
+    rect(ctx, x + 6, y + h - 3 + bob, 6, 5, dark); rect(ctx, x + w - 12, y + h - 3 + bob, 6, 5, dark);
+    // torso
+    rect(ctx, x + 3, y + 10 + bob, w - 6, h - 10, outline);
+    rect(ctx, x + 4, y + 11 + bob, w - 8, h - 13, color);
+    rect(ctx, x + 4, y + 11 + bob, 5, h - 13, dark);
+    rect(ctx, x + w - 9, y + 12 + bob, 5, h - 15, shade(color, -0.2));
+    rect(ctx, x + 9, y + 15 + bob, w - 18, 4, light);
+    rect(ctx, x + 7, y + 23 + bob, w - 14, 2, '#202b39');
+    rect(ctx, x + w / 2 - 2, y + 18 + bob, 4, 4, '#f3cb6f');
+    // arms / cannons
+    rect(ctx, x + 1, y + 15 + bob, 7, 12, outline); rect(ctx, x + w - 8, y + 15 + bob, 7, 12, outline);
+    rect(ctx, x + 2, y + 16 + bob, 5, 9, dark); rect(ctx, x + w - 7, y + 16 + bob, 5, 9, dark);
+    rect(ctx, x - 4, y + 19 + bob, 8, 4, '#3a4552'); rect(ctx, x + w - 4, y + 18 + bob, 8, 4, '#3a4552');
+    rect(ctx, x - 4, y + 20 + bob, 3, 2, color); rect(ctx, x + w + 1, y + 19 + bob, 3, 2, color);
+    // head
+    rect(ctx, x + 8, y + 2 + bob, w - 16, 12, outline);
+    rect(ctx, x + 9, y + 3 + bob, w - 18, 10, shade(color, 0.1));
+    rect(ctx, x + 11, y + 5 + bob, 4, 3, '#fff0b8'); rect(ctx, x + w - 15, y + 5 + bob, 4, 3, '#fff0b8');
+    rect(ctx, x + 13, y + 6 + bob, 2, 2, '#202635'); rect(ctx, x + w - 14, y + 6 + bob, 2, 2, '#202635');
+    rect(ctx, x + 12, y + 10 + bob, w - 24, 2, '#4d342f');
+    // hat/crown ; final gets two horns
+    rect(ctx, x + 8, y + bob, w - 16, 3, '#29313f'); rect(ctx, x + 11, y - 3 + bob, 4, 4, '#f2c55e'); rect(ctx, x + w - 15, y - 3 + bob, 4, 4, '#f2c55e'); rect(ctx, x + w / 2 - 2, y - 4 + bob, 4, 5, '#f2c55e');
+    if (isFinal) { rect(ctx, x + 4, y + 2 + bob, 3, 6, '#202f45'); rect(ctx, x + w - 7, y + 2 + bob, 3, 6, '#202f45'); }
+    // name tag line / accessory by recognizable motif
+    if (boss.name?.includes('Cronófago')) rect(ctx, x + w / 2 - 5, y + 13 + bob, 10, 2, '#d8bd65');
+    if (boss.name?.includes('Conquistador') || boss.name?.includes('Virrey')) rect(ctx, x + 10, y + 1 + bob, w - 20, 3, '#9d5a49');
+    if (boss.name?.includes('Rosa')) rect(ctx, x + w - 12, y + 16 + bob, 7, 2, '#d5423e');
+    if (boss.name?.includes('Lavalle')) rect(ctx, x + 13, y + 1 + bob, w - 26, 3, '#d8d3ba');
+    if (boss.name?.includes('Sarmiento')) rect(ctx, x + 12, y + 11 + bob, w - 24, 3, '#e6e0c7');
+    if (boss.name?.includes('Tanque')) { rect(ctx, x + 1, y + 29 + bob, w - 2, 7, '#343f38'); rect(ctx, x + w - 13, y + 17 + bob, 15, 4, '#252f2b'); }
+  }
   if (boss.name?.includes('Milei')) {
-    // phase-specific neon chainsaw / pendulum
+    // Keep the final encounter's phase cue as an overlay on the concept sprite.
     rect(ctx, x + w + 3, y + 14 + bob, 16, 4, '#252d3c');
     for (let i = 0; i < 6; i++) rect(ctx, x + w + 5 + i * 2, y + 14 + bob + (i % 2), 1, 4, '#f6d26b');
     if (phase >= 2) { rect(ctx, x + w + 18, y + 13 + bob, 2, 6, '#ffd36c'); rect(ctx, x + w + 20, y + 15 + bob, 4, 2, '#ffd36c'); }
   }
-  // boss health pips under sprite for readability on canvas
+  // boss health pips above the visible sprite for readability on canvas
   const hpRatio = clamp((boss.hp || 0) / (boss.maxHp || 1), 0, 1);
-  rect(ctx, x - 1, y - 8 + bob, w + 2, 3, outline); rect(ctx, x, y - 7 + bob, Math.round(w * hpRatio), 1, isFinal ? '#ff668c' : '#f5cf71');
+  const pipY = hasConceptArt ? y + bob + h - getBossSpriteHeight(h) - 8 : y - 8 + bob;
+  rect(ctx, x - 1, pipY, w + 2, 3, outline); rect(ctx, x, pipY + 1, Math.round(w * hpRatio), 1, isFinal ? '#ff668c' : '#f5cf71');
 }
 
 export function drawProjectile(ctx, bullet, camera, time) {
