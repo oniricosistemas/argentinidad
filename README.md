@@ -11,7 +11,7 @@ npm test
 python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
-Open <http://127.0.0.1:8000>. The game is plain HTML/CSS/JavaScript with Canvas 2D; it does not need a backend or build step.
+Open <http://127.0.0.1:8000>, or play the published build at <https://oniricosistemas.github.io/argentinidad/>. The game is plain HTML/CSS/JavaScript with Canvas 2D; it does not need a backend or build step.
 
 ## Controls
 
@@ -36,19 +36,18 @@ Click **SONIDO** to enable or mute the original synthesized music and sound effe
 
 ## GitHub Pages
 
-This app is static and already uses relative asset/module paths, so it is compatible with a repository subpath on GitHub Pages. To publish it later:
+Published from branch `main` at the repository root via GitHub Pages:
 
-1. Push the repository to GitHub (not done by this project setup).
-2. In the repository's **Settings → Pages**, choose the branch containing `index.html` at its root as the source.
-3. Use the URL GitHub Pages reports for that repository.
+- Repository: <https://github.com/oniricosistemas/argentinidad>
+- Play URL: <https://oniricosistemas.github.io/argentinidad/>
 
-No remote, Pages workflow, or public deployment has been configured. Publishing and creating/pushing a GitHub repository remain the owner's decision.
+The app uses relative asset/module paths, so it works from the Pages repository subpath.
 
 ## Delivery notes
 
 - **Technologies:** HTML, CSS, JavaScript ES modules, Canvas 2D, Web Audio API, Node.js built-in `node:test`.
 - **AI-assisted tools:** el Gentleman in Pi for implementation; Google supplied the historical-era summary provided by the participant. All game art and sound are original procedural work; no borrowed game assets are used.
-- **Repository / public play URL:** pending owner authorization to publish.
+- **Repository / public play URL:** <https://github.com/oniricosistemas/argentinidad> · <https://oniricosistemas.github.io/argentinidad/>
 - **Development time:** about 1 h 45 min of implementation in this session (first feature commit 00:32 UTC to victory verification around 02:16 UTC), plus final checks. Update this if the release is scheduled later.
 
 Tracked requirements and work units: [`odd/tasks/argentinidad-run-and-gun.md`](odd/tasks/argentinidad-run-and-gun.md).
