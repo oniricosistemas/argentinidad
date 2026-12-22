@@ -1,3 +1,5 @@
+import { HERO_VISUALS } from './characters.js';
+
 const W = 320;
 const H = 180;
 const FLOOR = 155;
@@ -603,6 +605,7 @@ function weaponColors(weaponId) {
 
 export function drawHeroSprite(ctx, hero, p, camera, time, options = {}) {
   const { weaponId = 'standard', aimUp = false, aimDown = false, outline = '#111722' } = options;
+  const visual = hero.visual || HERO_VISUALS[hero.id] || HERO_VISUALS.malena;
   if (!p.dying && p.invulnerable > 0 && Math.floor(time / 70) % 2 === 0) return;
   const sx = Math.round(p.x + p.w / 2 - camera);
   const by = Math.round(p.y + p.h);
@@ -623,6 +626,7 @@ export function drawHeroSprite(ctx, hero, p, camera, time, options = {}) {
   ctx.save();
   ctx.translate(sx, by);
   if (p.dying) ctx.rotate(-facing * 0.55);
+  ctx.scale(1.25, 1.25);
   ctx.translate(-sx, -by);
 
   // contact shadow
@@ -635,17 +639,22 @@ export function drawHeroSprite(ctx, hero, p, camera, time, options = {}) {
   const legB = crouch ? 0 : jump ? 2 : -step * 2;
   rect(ctx, sx - 6 + legA * facing - 1, legY, 5, crouch ? 5 : 8, outline);
   rect(ctx, sx + 1 + legB * facing - 1, legY, 5, crouch ? 5 : 8, outline);
-  rect(ctx, sx - 5 + legA * facing, legY, 4, crouch ? 4 : 7, hero.id === 'tana' ? '#4a3d58' : '#2e3a52');
-  rect(ctx, sx + 2 + legB * facing, legY, 4, crouch ? 4 : 7, hero.id === 'tana' ? '#4a3d58' : '#2e3a52');
+  const bootColor = visual.silhouette === 'rail-overalls' ? '#4a3d58' : '#2e3a52';
+  rect(ctx, sx - 5 + legA * facing, legY, 4, crouch ? 4 : 7, bootColor);
+  rect(ctx, sx + 2 + legB * facing, legY, 4, crouch ? 4 : 7, bootColor);
   rect(ctx, sx - 6 + legA * facing, by - 3, 6, 3, outline); rect(ctx, sx + 1 + legB * facing, by - 3, 6, 3, outline);
   rect(ctx, sx - 5 + legA * facing, by - 3, 4, 2, '#c49158'); rect(ctx, sx + 2 + legB * facing, by - 3, 4, 2, '#c49158');
 
-  // back equipment / silhouette
-  if (hero.id === 'tana') {
-    rect(ctx, sx - facing * 8 - 5, top + 5, 8, 11, outline); rect(ctx, sx - facing * 8 - 4, top + 6, 6, 9, '#9c6247');
-    rect(ctx, sx - facing * 8 - 2, top + 8, 2, 5, '#e6bf7a');
-  } else if (hero.id === 'ciro') {
-    rect(ctx, sx - facing * 7 - 4, top + 8, 7, 8, outline); rect(ctx, sx - facing * 7 - 3, top + 9, 5, 6, '#a67c4d');
+  // Large, character-specific back gear adds a readable silhouette at gameplay scale.
+  if (visual.backGear === 'tool-pack') {
+    rect(ctx, sx - facing * 8 - 6, top + 4, 9, 13, outline); rect(ctx, sx - facing * 8 - 5, top + 5, 7, 11, '#8a5942');
+    rect(ctx, sx - facing * 8 - 3, top + 7, 3, 5, visual.accent); rect(ctx, sx - facing * 8 - 4, top + 13, 5, 2, '#d7e8d2');
+  } else if (visual.backGear === 'messenger-bag') {
+    rect(ctx, sx - facing * 7 - 5, top + 7, 9, 11, outline); rect(ctx, sx - facing * 7 - 4, top + 8, 7, 9, '#9b7147');
+    rect(ctx, sx - facing * 7 - 3, top + 10, 5, 2, visual.accent); rect(ctx, sx - facing * 7 - 2, top + 14, 4, 2, '#e8d4a9');
+  } else if (visual.backGear === 'tool-roll') {
+    rect(ctx, sx - facing * 8 - 6, top + 4, 9, 14, outline); rect(ctx, sx - facing * 8 - 5, top + 5, 7, 12, '#7f4e3e');
+    rect(ctx, sx - facing * 8 - 4, top + 7, 5, 2, '#e7c982'); rect(ctx, sx - facing * 8 - 4, top + 12, 5, 2, '#e7c982');
   }
 
   // torso / poncho / overalls
@@ -654,50 +663,59 @@ export function drawHeroSprite(ctx, hero, p, camera, time, options = {}) {
   rect(ctx, sx - 5, torsoY, 10, crouch ? 8 : 9, bodyColor);
   rect(ctx, sx - 5, torsoY, 3, crouch ? 8 : 9, dark);
   rect(ctx, sx - 2, torsoY + 2, 4, 2, light);
-  if (hero.id === 'malena') {
-    // scarf + jacket lapels
-    rect(ctx, sx - facing * 6 - 3, torsoY - 1, 8, 3, '#eef8df'); rect(ctx, sx - facing * 9 - 3, torsoY + 1, 6, 2, '#c5e6d5');
-    rect(ctx, sx - 1, torsoY + 5, 2, 4, '#234650');
-  } else if (hero.id === 'ciro') {
-    // poncho stripe + satchel
-    rect(ctx, sx - 6, torsoY + 1, 12, 3, '#f0d394'); rect(ctx, sx - 6, torsoY + 5, 12, 2, '#b48746');
-    rect(ctx, sx + facing * 4 - 2, torsoY + 4, 4, 4, '#5d4b3a'); rect(ctx, sx + facing * 4 - 1, torsoY + 5, 2, 2, '#f1d48c');
-  } else if (hero.id === 'tana') {
-    // overalls straps + pocket
-    rect(ctx, sx - 4, torsoY + 1, 2, 9, '#313b4d'); rect(ctx, sx + 2, torsoY + 1, 2, 9, '#313b4d');
-    rect(ctx, sx - 2, torsoY + 4, 4, 3, '#2a3344'); rect(ctx, sx, torsoY + 3, 1, 5, '#f5ce6a');
-  } else {
-    rect(ctx, sx - 5, torsoY + 7, 10, 1, dark);
+  if (visual.silhouette === 'field-jacket') {
+    // Broad collar, woven scarf, field pouches and a bright repair-kit clasp.
+    rect(ctx, sx - facing * 6 - 4, torsoY - 1, 9, 4, '#f5e5bb'); rect(ctx, sx - facing * 9 - 3, torsoY + 2, 7, 2, '#c9e8d8');
+    rect(ctx, sx - 1, torsoY + 4, 2, 5, '#234650'); rect(ctx, sx - 5, torsoY + 5, 3, 3, '#f5d477');
+    rect(ctx, sx + 3, torsoY + 7, 2, 2, '#eb8d5a');
+  } else if (visual.silhouette === 'sweeping-poncho') {
+    // A wide, striped hem reads differently from the fitted jacket and overalls.
+    rect(ctx, sx - 7, torsoY + 6, 14, 4, outline); rect(ctx, sx - 6, torsoY + 6, 12, 3, bodyColor);
+    rect(ctx, sx - 6, torsoY + 1, 12, 3, '#f0d394'); rect(ctx, sx - 7, torsoY + 5, 14, 2, '#b48746');
+    rect(ctx, sx + facing * 4 - 3, torsoY + 2, 5, 6, '#5d4b3a'); rect(ctx, sx + facing * 4 - 2, torsoY + 3, 3, 3, visual.accent);
+    rect(ctx, sx - facing * 1, torsoY, 2, 8, '#d8b272');
+  } else if (visual.silhouette === 'rail-overalls') {
+    // Double straps, square bib, tool loops and reinforced knees.
+    rect(ctx, sx - 5, torsoY, 3, 10, '#303b4e'); rect(ctx, sx + 2, torsoY, 3, 10, '#303b4e');
+    rect(ctx, sx - 3, torsoY + 3, 6, 5, dark); rect(ctx, sx - 2, torsoY + 4, 4, 3, '#39475a');
+    rect(ctx, sx - 1, torsoY + 4, 2, 2, visual.accent); rect(ctx, sx + facing * 6, torsoY + 7, 2, 4, '#dfb95d');
+    rect(ctx, sx - 5, by - 8, 4, 2, '#8e5944'); rect(ctx, sx + 2, by - 8, 4, 2, '#8e5944');
   }
-  // belt
-  rect(ctx, sx - 5, torsoY + (crouch ? 6 : 7), 10, 2, '#2b2836'); rect(ctx, sx + facing * 2 - 1, torsoY + (crouch ? 6 : 7), 2, 2, '#efc968');
+  // Belt and chest/shoulder highlights reinforce the silhouette at small scale.
+  const beltY = torsoY + (crouch ? 6 : 7);
+  rect(ctx, sx - 6, beltY, 12, 2, '#2b2836'); rect(ctx, sx + facing * 2 - 1, beltY, 3, 2, visual.accent);
+  rect(ctx, sx - 7, torsoY + 2, 2, 5, light); rect(ctx, sx + 5, torsoY + 2, 2, 5, dark);
 
-  // head
+  // Face, hair and hero-specific headgear remain legible when the sprite is scaled up.
   const headY = top + 1;
   if (crouch) {
-    rect(ctx, sx - facing * 2 - 4, headY + 4, 8, 7, outline);
-    rect(ctx, sx - facing * 2 - 3, headY + 5, 6, 5, '#e7b888');
+    rect(ctx, sx - facing * 2 - 5, headY + 3, 10, 8, outline);
+    rect(ctx, sx - facing * 2 - 4, headY + 4, 8, 6, visual.skin);
+    rect(ctx, sx + facing * 2 - 1, headY + 6, 2, 2, '#29232c');
   } else {
-    rect(ctx, sx - 5, headY, 10, 9, outline);
-    rect(ctx, sx - 4, headY + 1, 8, 7, '#e7b888');
-    rect(ctx, sx + (facing > 0 ? 2 : -4), headY + 3, 2, 2, '#2b2631');
-    rect(ctx, sx + (facing > 0 ? 4 : -7), headY + 5, 3, 3, '#c58f67');
-    // hero-specific headgear
-    if (hero.id === 'malena') {
-      rect(ctx, sx - 5, headY - 1, 10, 4, '#3d2d2d'); rect(ctx, sx - 6, headY + 2, 12, 2, '#2b2226');
-      rect(ctx, sx + facing * 3 - 3, headY, 6, 2, '#d8fff2'); rect(ctx, sx + facing * 3 - 1, headY + 1, 2, 1, '#46a68f');
-      rect(ctx, sx - facing * 8 - 1, headY + 6, 5, 2, '#d8fff2');
-    } else if (hero.id === 'ciro') {
-      rect(ctx, sx - 6, headY - 1, 10, 3, '#34516e'); rect(ctx, sx + facing * 4 - 2, headY + 1, 6, 2, '#24405c');
-      rect(ctx, sx + facing * 4, headY, 1, 2, '#f2c45e');
-      rect(ctx, sx - facing * 8 - 1, headY + 7, 6, 2, '#e9bd66');
-    } else if (hero.id === 'tana') {
-      rect(ctx, sx - 5, headY - 2, 10, 4, '#4c3d57'); rect(ctx, sx - 6, headY + 1, 12, 2, '#322b41');
-      rect(ctx, sx + facing * 2 - 2, headY + 4, 4, 1, '#f0d191'); rect(ctx, sx + facing * 2 - 1, headY + 5, 2, 2, '#302a3c');
-    } else {
-      rect(ctx, sx - 5, headY, 10, 3, '#3a2d2c');
+    rect(ctx, sx - 6, headY, 12, 11, outline);
+    rect(ctx, sx - 5, headY + 1, 10, 9, visual.skin);
+    rect(ctx, sx + (facing > 0 ? 2 : -4), headY + 4, 2, 2, '#29232c');
+    rect(ctx, sx + (facing > 0 ? 4 : -7), headY + 6, 3, 3, shade(visual.skin, -0.15));
+    rect(ctx, sx - facing * 5, headY + 1, 3, 4, visual.hair);
+    if (visual.headgear === 'goggles-bandana') {
+      rect(ctx, sx - 6, headY - 2, 12, 4, visual.hair); rect(ctx, sx - 7, headY + 1, 14, 2, '#2b2226');
+      rect(ctx, sx + facing * 3 - 5, headY, 10, 3, outline);
+      rect(ctx, sx + facing * 3 - 4, headY + 1, 3, 1, '#c8fff1'); rect(ctx, sx + facing * 3 + 1, headY + 1, 3, 1, '#c8fff1');
+      rect(ctx, sx - facing * 8 - 2, headY + 6, 6, 3, visual.accent); rect(ctx, sx - facing * 8 - 3, headY + 8, 4, 2, '#d8fff2');
+    } else if (visual.headgear === 'woven-chullo') {
+      rect(ctx, sx - 7, headY - 3, 13, 6, outline); rect(ctx, sx - 6, headY - 2, 11, 4, '#34516e');
+      rect(ctx, sx - 5, headY, 9, 2, visual.accent); rect(ctx, sx + facing * 4 - 2, headY + 1, 7, 3, '#24405c');
+      rect(ctx, sx + 2, headY - 6, 2, 4, '#f2c45e'); rect(ctx, sx + 1, headY - 7, 4, 2, '#f2c45e');
+      rect(ctx, sx - facing * 8 - 2, headY + 7, 6, 3, '#e9bd66');
+    } else if (visual.headgear === 'mechanic-cap') {
+      rect(ctx, sx - 6, headY - 3, 12, 5, '#4c3d57'); rect(ctx, sx - 7, headY, 14, 3, '#322b41');
+      rect(ctx, sx + facing * 2 - 2, headY + 4, 5, 2, visual.accent); rect(ctx, sx + facing * 2 - 1, headY + 6, 2, 2, '#302a3c');
+      rect(ctx, sx - facing * 7 - 2, headY + 7, 5, 2, '#c88c61');
     }
   }
+  // Small shoulder insignia is a stable identity cue in both run and jump poses.
+  rect(ctx, sx - facing * 4 - 1, torsoY + 1, 3, 2, visual.accent);
 
   // weapon, arm and muzzle
   const gunY = top + (crouch ? 11 : 14);
@@ -920,28 +938,65 @@ export function drawParticle(ctx, particle, camera) {
 
 function heroPortraitPose(ctx, hero, x, y, scale = 1) {
   const s = scale;
-  const body = hero.color;
+  const visual = hero.visual || HERO_VISUALS[hero.id] || HERO_VISUALS.malena;
+  const body = hero.color || '#62e6c6';
   const dark = shade(body, -0.38);
   const outline = '#0d1320';
-  // legs and boots
-  rect(ctx, x - 5 * s, y - 10 * s, 6 * s, 12 * s, outline); rect(ctx, x - 4 * s, y - 9 * s, 4 * s, 10 * s, '#303b54');
-  rect(ctx, x + 3 * s, y - 10 * s, 6 * s, 12 * s, outline); rect(ctx, x + 4 * s, y - 9 * s, 4 * s, 10 * s, '#303b54');
-  rect(ctx, x - 6 * s, y - 3 * s, 8 * s, 4 * s, outline); rect(ctx, x + 2 * s, y - 3 * s, 8 * s, 4 * s, outline);
-  rect(ctx, x - 5 * s, y - 3 * s, 5 * s, 2 * s, '#c8935c'); rect(ctx, x + 3 * s, y - 3 * s, 5 * s, 2 * s, '#c8935c');
-  // torso
-  rect(ctx, x - 9 * s, y - 24 * s, 18 * s, 17 * s, outline); rect(ctx, x - 8 * s, y - 23 * s, 16 * s, 15 * s, body);
-  rect(ctx, x - 8 * s, y - 23 * s, 4 * s, 15 * s, dark); rect(ctx, x - 4 * s, y - 20 * s, 7 * s, 3 * s, shade(body, 0.28));
-  if (hero.id === 'malena') { rect(ctx, x - 12 * s, y - 24 * s, 8 * s, 4 * s, '#eaf7dd'); rect(ctx, x - 1 * s, y - 15 * s, 2 * s, 7 * s, '#21434c'); }
-  if (hero.id === 'ciro') { rect(ctx, x - 9 * s, y - 20 * s, 18 * s, 5 * s, '#f1d394'); rect(ctx, x + 4 * s, y - 17 * s, 5 * s, 5 * s, '#6b5239'); }
-  if (hero.id === 'tana') { rect(ctx, x - 6 * s, y - 22 * s, 3 * s, 13 * s, '#303b4e'); rect(ctx, x + 3 * s, y - 22 * s, 3 * s, 13 * s, '#303b4e'); rect(ctx, x - 2 * s, y - 16 * s, 4 * s, 4 * s, '#f1ca6c'); }
-  // head
-  rect(ctx, x - 8 * s, y - 36 * s, 16 * s, 15 * s, outline); rect(ctx, x - 7 * s, y - 35 * s, 14 * s, 13 * s, '#e7b888');
-  rect(ctx, x + 0 * s, y - 30 * s, 3 * s, 3 * s, '#2a2531'); rect(ctx, x + 5 * s, y - 27 * s, 2 * s, 3 * s, '#c68e66');
-  if (hero.id === 'malena') { rect(ctx, x - 9 * s, y - 39 * s, 18 * s, 6 * s, '#3a2b2c'); rect(ctx, x + 4 * s, y - 36 * s, 7 * s, 4 * s, '#d9fff2'); rect(ctx, x + 6 * s, y - 35 * s, 3 * s, 2 * s, '#48a790'); rect(ctx, x - 15 * s, y - 24 * s, 8 * s, 4 * s, '#eef8df'); }
-  if (hero.id === 'ciro') { rect(ctx, x - 10 * s, y - 39 * s, 20 * s, 6 * s, '#34516e'); rect(ctx, x + 5 * s, y - 35 * s, 10 * s, 3 * s, '#24405c'); rect(ctx, x + 12 * s, y - 38 * s, 3 * s, 4 * s, '#f2c55e'); rect(ctx, x - 14 * s, y - 22 * s, 8 * s, 4 * s, '#e3b25d'); }
-  if (hero.id === 'tana') { rect(ctx, x - 9 * s, y - 39 * s, 18 * s, 6 * s, '#4a3b54'); rect(ctx, x - 10 * s, y - 35 * s, 20 * s, 4 * s, '#312a40'); rect(ctx, x + 1 * s, y - 30 * s, 6 * s, 2 * s, '#f0d295'); rect(ctx, x + 3 * s, y - 28 * s, 3 * s, 3 * s, '#2e293c'); }
-  // weapon arm
-  rect(ctx, x + 10 * s, y - 20 * s, 9 * s, 5 * s, outline); rect(ctx, x + 11 * s, y - 19 * s, 7 * s, 3 * s, body); rect(ctx, x + 16 * s, y - 18 * s, 13 * s, 3 * s, '#18212d'); rect(ctx, x + 18 * s, y - 17 * s, 10 * s, 1 * s, '#e9c46b');
+  // Backpack/tooling creates a second read behind the body silhouette.
+  if (visual.backGear === 'tool-pack') {
+    rect(ctx, x - 16 * s, y - 31 * s, 10 * s, 18 * s, outline); rect(ctx, x - 15 * s, y - 30 * s, 8 * s, 16 * s, '#8a5942');
+    rect(ctx, x - 13 * s, y - 26 * s, 5 * s, 4 * s, visual.accent); rect(ctx, x - 14 * s, y - 17 * s, 6 * s, 2 * s, '#d7e8d2');
+  } else if (visual.backGear === 'messenger-bag') {
+    rect(ctx, x - 16 * s, y - 27 * s, 11 * s, 15 * s, outline); rect(ctx, x - 15 * s, y - 26 * s, 9 * s, 13 * s, '#9b7147');
+    rect(ctx, x - 14 * s, y - 23 * s, 7 * s, 3 * s, visual.accent); rect(ctx, x - 13 * s, y - 17 * s, 6 * s, 3 * s, '#e8d4a9');
+  } else {
+    rect(ctx, x - 16 * s, y - 31 * s, 10 * s, 18 * s, outline); rect(ctx, x - 15 * s, y - 30 * s, 8 * s, 16 * s, '#7f4e3e');
+    rect(ctx, x - 14 * s, y - 26 * s, 6 * s, 3 * s, '#e7c982'); rect(ctx, x - 14 * s, y - 18 * s, 6 * s, 3 * s, '#e7c982');
+  }
+  // Reinforced trousers, knees and heavy boots.
+  rect(ctx, x - 7 * s, y - 12 * s, 7 * s, 13 * s, outline); rect(ctx, x - 6 * s, y - 11 * s, 5 * s, 11 * s, '#303b54');
+  rect(ctx, x + 2 * s, y - 12 * s, 7 * s, 13 * s, outline); rect(ctx, x + 3 * s, y - 11 * s, 5 * s, 11 * s, '#303b54');
+  rect(ctx, x - 8 * s, y - 3 * s, 9 * s, 4 * s, outline); rect(ctx, x + 1 * s, y - 3 * s, 9 * s, 4 * s, outline);
+  rect(ctx, x - 7 * s, y - 3 * s, 6 * s, 2 * s, '#c8935c'); rect(ctx, x + 2 * s, y - 3 * s, 6 * s, 2 * s, '#c8935c');
+  rect(ctx, x - 6 * s, y - 7 * s, 4 * s, 2 * s, visual.accent); rect(ctx, x + 3 * s, y - 7 * s, 4 * s, 2 * s, visual.accent);
+  // Wider torso with character-specific jacket, poncho or rail-overall silhouette.
+  const torsoWidth = visual.silhouette === 'sweeping-poncho' ? 23 : 21;
+  rect(ctx, x - (torsoWidth / 2) * s, y - 28 * s, torsoWidth * s, 20 * s, outline);
+  rect(ctx, x - 9 * s, y - 27 * s, 18 * s, 18 * s, body);
+  rect(ctx, x - 8 * s, y - 26 * s, 4 * s, 16 * s, dark); rect(ctx, x - 3 * s, y - 24 * s, 7 * s, 3 * s, shade(body, 0.28));
+  if (visual.silhouette === 'field-jacket') {
+    rect(ctx, x - 12 * s, y - 28 * s, 9 * s, 5 * s, '#f5e5bb'); rect(ctx, x - 3 * s, y - 27 * s, 4 * s, 5 * s, '#c9e8d8');
+    rect(ctx, x - 1 * s, y - 21 * s, 3 * s, 11 * s, '#234650'); rect(ctx, x + 5 * s, y - 16 * s, 4 * s, 5 * s, visual.accent);
+    rect(ctx, x - 7 * s, y - 17 * s, 3 * s, 4 * s, '#eb8d5a');
+  } else if (visual.silhouette === 'sweeping-poncho') {
+    rect(ctx, x - 12 * s, y - 23 * s, 24 * s, 5 * s, '#f0d394'); rect(ctx, x - 12 * s, y - 16 * s, 24 * s, 3 * s, '#b48746');
+    rect(ctx, x - 4 * s, y - 27 * s, 4 * s, 17 * s, '#d8b272'); rect(ctx, x + 6 * s, y - 19 * s, 6 * s, 7 * s, '#5d4b3a');
+    rect(ctx, x + 7 * s, y - 18 * s, 4 * s, 4 * s, visual.accent);
+  } else {
+    rect(ctx, x - 7 * s, y - 27 * s, 4 * s, 17 * s, '#303b4e'); rect(ctx, x + 3 * s, y - 27 * s, 4 * s, 17 * s, '#303b4e');
+    rect(ctx, x - 3 * s, y - 21 * s, 7 * s, 7 * s, '#39475a'); rect(ctx, x - 1 * s, y - 20 * s, 3 * s, 4 * s, visual.accent);
+    rect(ctx, x - 10 * s, y - 11 * s, 5 * s, 3 * s, '#8e5944'); rect(ctx, x + 6 * s, y - 11 * s, 5 * s, 3 * s, '#8e5944');
+  }
+  // Face and hair.
+  rect(ctx, x - 8 * s, y - 43 * s, 16 * s, 16 * s, outline); rect(ctx, x - 7 * s, y - 42 * s, 14 * s, 14 * s, visual.skin);
+  rect(ctx, x + 1 * s, y - 36 * s, 3 * s, 3 * s, '#2a2531'); rect(ctx, x + 5 * s, y - 32 * s, 2 * s, 3 * s, shade(visual.skin, -0.15));
+  rect(ctx, x - 7 * s, y - 41 * s, 4 * s, 7 * s, visual.hair);
+  if (visual.headgear === 'goggles-bandana') {
+    rect(ctx, x - 9 * s, y - 46 * s, 18 * s, 6 * s, visual.hair); rect(ctx, x - 10 * s, y - 42 * s, 20 * s, 3 * s, '#2b2226');
+    rect(ctx, x - 4 * s, y - 41 * s, 12 * s, 4 * s, outline); rect(ctx, x - 3 * s, y - 40 * s, 4 * s, 2 * s, '#c8fff1'); rect(ctx, x + 3 * s, y - 40 * s, 4 * s, 2 * s, '#c8fff1');
+    rect(ctx, x - 16 * s, y - 26 * s, 8 * s, 4 * s, '#eef8df');
+  } else if (visual.headgear === 'woven-chullo') {
+    rect(ctx, x - 10 * s, y - 47 * s, 20 * s, 7 * s, outline); rect(ctx, x - 9 * s, y - 46 * s, 18 * s, 5 * s, '#34516e');
+    rect(ctx, x - 8 * s, y - 43 * s, 16 * s, 3 * s, visual.accent); rect(ctx, x + 5 * s, y - 41 * s, 10 * s, 4 * s, '#24405c');
+    rect(ctx, x + 2 * s, y - 51 * s, 3 * s, 5 * s, '#f2c45e'); rect(ctx, x + 1 * s, y - 52 * s, 5 * s, 2 * s, '#f2c45e');
+  } else {
+    rect(ctx, x - 9 * s, y - 47 * s, 18 * s, 7 * s, '#4c3d57'); rect(ctx, x - 11 * s, y - 42 * s, 22 * s, 4 * s, '#322b41');
+    rect(ctx, x + 2 * s, y - 39 * s, 6 * s, 3 * s, visual.accent); rect(ctx, x + 4 * s, y - 38 * s, 2 * s, 2 * s, '#302a3c');
+  }
+  // Visible arms and a compact weapon silhouette.
+  rect(ctx, x + 8 * s, y - 25 * s, 11 * s, 6 * s, outline); rect(ctx, x + 9 * s, y - 24 * s, 9 * s, 4 * s, body);
+  rect(ctx, x + 15 * s, y - 23 * s, 16 * s, 4 * s, '#18212d'); rect(ctx, x + 17 * s, y - 22 * s, 12 * s, 2 * s, visual.accent);
+  rect(ctx, x - 12 * s, y - 24 * s, 5 * s, 5 * s, visual.skin);
   return y + 2 * s;
 }
 
@@ -956,8 +1011,8 @@ export function drawHeroPortrait(ctx, hero, time = 0) {
   ctx.fillStyle = shade(hero.color, -0.32); ctx.fillRect(0, h - 14, w, 2);
   // glow ring and hero
   ctx.globalAlpha = 0.18; circle(ctx, w / 2, h * 0.55, 23 + Math.sin(t * 2) * 2, hero.color); ctx.globalAlpha = 1;
-  const scale = Math.max(1, h / 56);
-  const baseY = h - 10 + Math.round(Math.sin(t * 2 + (hero.name.length)) * 1.5);
+  const scale = Math.max(1, h / 60);
+  const baseY = h - 4 + Math.round(Math.sin(t * 2 + (hero.name.length)) * 1.5);
   heroPortraitPose(ctx, hero, Math.round(w / 2 - 4 * scale), baseY, scale);
   // tiny name-color barcode
   for (let i = 0; i < 6; i++) { ctx.fillStyle = i % 2 ? hero.color : shade(hero.color, -0.3); ctx.fillRect(6 + i * 4, 6, 2, 4); }
