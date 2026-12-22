@@ -9,10 +9,14 @@ const hud = $('#hud');
 let state = createInitialState();
 let soundEnabled = false;
 let currentLives = 3;
+let messageTimer = 0;
 
 const game = new Game(canvas, {
   onScore: (score) => { state = transition(state, { type: 'SET_SCORE', score }); syncUI(); },
   onLives: (lives) => { currentLives = lives; updateLives(); },
+  onWeapon: (weapon, index) => { $('#hud-weapon').textContent = `ARMA ${index + 1} · ${weapon.name.toUpperCase()}`; },
+  onPowerUp: (message) => showMessage(message),
+  onCheckpoint: (number) => showMessage(`PUNTO DE CONTROL ${number}`),
   onGameOver: () => { state = transition(state, { type: 'GAME_OVER' }); syncUI(); },
   onVictory: (score) => { state = transition(state, { type: 'WIN' }); state = transition(state, { type: 'SET_SCORE', score }); syncUI(); },
   onSound: (name) => { if (soundEnabled) playTone(name); },
@@ -51,6 +55,21 @@ function buildHeroCards() {
   }));
 }
 
+function showMessage(message) {
+  const element = $('#hud-message');
+  element.textContent = message;
+  element.classList.add('visible');
+  window.clearTimeout(messageTimer);
+  messageTimer = window.setTimeout(() => element.classList.remove('visible'), 1500);
+}
+
+function hideMessage() {
+  const element = $('#hud-message');
+  window.clearTimeout(messageTimer);
+  element.textContent = '';
+  element.classList.remove('visible');
+}
+
 function updateLives() {
   $('#hud-lives').textContent = Array.from({ length: Math.max(0, currentLives) }, () => '♥').join(' ') || '—';
 }
@@ -58,6 +77,7 @@ function updateLives() {
 function syncUI() {
   for (const panel of layer.querySelectorAll('[data-screen]')) panel.hidden = panel.dataset.screen !== state.screen;
   const inGame = ['playing', 'paused'].includes(state.screen);
+  if (!inGame) hideMessage();
   layer.hidden = state.screen === 'playing';
   hud.hidden = !inGame;
   $('#hud-score').textContent = `PUNTAJE · ${String(state.score).padStart(6, '0')}`;
@@ -77,7 +97,7 @@ $('#confirm-hero').addEventListener('click', () => {
   updateLives();
   const hero = CHARACTERS[state.selectedHero];
   $('#hud-level').textContent = 'NIVEL 01 · LA SELVA';
-  $('#hud-weapon').textContent = 'ARMA · CONVENCIONAL';
+  $('#hud-weapon').textContent = 'ARMA 1 · CONVENCIONAL';
   game.start(hero);
   syncUI();
 });

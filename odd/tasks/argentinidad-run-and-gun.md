@@ -41,13 +41,15 @@ S13. El usuario pidió “agregaria un mini jefe y el jefe final a cada epoca”
 - Nivel 10: “cristina kirchner, milei”
 The selected design preserves these recognizable references, gives each boss a distinct attack pattern, treats historical violence carefully, and frames the final contemporary conflict as a “Grieta” encounter rather than a partisan victory. Level 1 still receives a miniboss and final boss.
 
+S14. “deberiamos poder correrlo online, se puede correr en github?” The app must remain deployable as a static site; GitHub Pages is the selected hosting recommendation, not permission to push or publish.
+
 ## Tasks
 
-T1 — S1, S7, S9: Establish the browser game shell, authored pixel-art presentation, home/character-select/instructions/pause/terminal screens, and a playable first-level movement/combat slice. Route: inline. Status: in_progress. Commit: pending.
-T2 — S2, S3, S4: Implement three distinct selectable characters, movement/animation, collisions, lives/invulnerability/checkpoints, five weapons, and three power-up types. Route: inline. Status: pending. Commit: pending.
+T1 — S1, S7, S9: Establish the browser game shell, authored pixel-art presentation, home/character-select/instructions/pause/terminal screens, and a playable first-level movement/combat slice. Route: inline. Status: done. Commits: `f40d394` (feature spec), `2339eb0` (playable slice).
+T2 — S2, S3, S4: Implement three distinct selectable characters, movement/animation, collisions, lives/invulnerability/checkpoints, five weapons, and three power-up types. Route: inline. Status: in_progress. Commit: pending.
 T3 — S5, S6, S12, S13: Implement the ten themed levels, escalating mechanics, at least eight distinct enemy behaviors, one miniboss and one final boss per era, and a three-phase final encounter. Route: inline. Status: pending. Commit: pending.
 T4 — S7, S8, S10: Complete HUD, local ranking, original synthesized retro music/SFX and mute control; add feasible bonus features without delaying core completeness. Route: inline. Status: pending. Commit: pending.
-T5 — S9, S11: Verify the full game can be completed in-browser, document controls/technologies/AI tools/run and publish steps, and record development time without claiming a public deployment. Route: inline. Status: pending. Commit: pending.
+T5 — S9, S11, S14: Verify full completion in-browser, keep the static app GitHub Pages-compatible, document controls/technologies/AI tools and Pages setup, and record development time; do not publish without user authorization. Route: inline. Status: pending. Commit: pending.
 
 ## Log
 
@@ -242,3 +244,9 @@ L4. “la caperta es juego-gs”
 L5. T1 started. The initial Engram mirror save succeeded, but the available `mem_update` calls rejected the attempted status refresh as an invalid content/find-replace combination; the local task file is canonical and the mirror is pending resynchronization. Node.js v22.23.5 and npm 10.9.9 are available; the target folder was empty before this feature.
 
 L6. T1 checks: `npm test` passed 3/3; `node --check` passed for all `src/*.js`. Chrome DevTools loaded the page at `http://127.0.0.1:4174` with no console errors and only local requests (200/304); browser flow verified title, controls, three-card selection, run, movement, firing/score, pause/resume, enemy clears and victory. The generic browser tool could not spawn its Windows executable; DevTools MCP provided browser validation. Port 4173 was already occupied, so the session used 4174 without touching the existing process. Independent verifier delegate was unavailable after DNS failure (`EAI_AGAIN opencode.ai`); parent performed the functional verification. The `gentle-ai` CLI is not installed (`command not found`), so review-mode status could not be queried. Risk: none — this starts in an empty repository and adds no consumed contracts.
+
+L7. T1 closed on commit `2339eb0`; Chrome DevTools also confirmed that losing all three lives exposes the Game Over screen. Functional browser verification is parent-performed; independent verifier remains unavailable. Engram mirror remains pending because `mem_update` rejected the attempted refreshes; resynchronize from this canonical file when the update route is available.
+
+L8. User clarified online delivery, verbatim: “una consulta.... nunca preguntaste donde lo vamos a correr, deberiamos poder correrlo online, se puede correr en github?” GitHub Pages is selected as the static-hosting target; no push, Pages activation or publication is authorized.
+
+L9. T2 implementation: added character/combat/mechanics tests first; observed RED for the missing combat module and later the missing shield-hit resolver. Implemented the five weapon patterns, timed speed/protection, extra-life cap, directional firing, collision/invulnerability/respawn, checkpoints, and procedural player animation. Deterministic suite passes 10/10; unit tests cover weapon direction vectors, timed power-up effects, shield absorption and checkpoint advancement. Browser verified weapon switches/pickups, speed pickup, extra life, damage/Game Over/restart, checkpoint toast and respawn (life count fell while returning to the lit checkpoint marker); the reloaded app had no console errors or non-local resource requests. Risk: none — all changed mechanics are newly introduced in this empty app; no pre-existing consumers/contracts.
