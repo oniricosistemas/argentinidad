@@ -1,6 +1,16 @@
 import { POWERUPS } from './combat.js';
 
 export const CHECKPOINTS = [500, 950];
+export const TRENCH_RATIOS = [0.46, 0.73];
+
+function trenchAt(player, worldWidth) {
+  return TRENCH_RATIOS.some((ratio) => Math.abs(player.x - worldWidth * ratio) < 9);
+}
+
+export function trenchShouldDamage(player, hazardCooldown, worldWidth) {
+  if (!player.onGround || player.invulnerable > 0 || hazardCooldown > 0) return false;
+  return trenchAt(player, worldWidth);
+}
 export const PICKUP_VERTICAL_TOLERANCE = 48;
 
 export function isPickupReachable(player, pickupX, pickupY) {

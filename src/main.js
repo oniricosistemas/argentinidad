@@ -45,7 +45,7 @@ const game = new Game(canvas, {
   onPowerUp: (message) => showMessage(message),
   onCheckpoint: (number) => showMessage(`PUNTO DE CONTROL ${number}`),
   onGameOver: () => { persistScore(state.score); audio.setPaused(true); state = transition(state, { type: 'GAME_OVER' }); syncUI(); },
-  onVictory: (score) => { persistScore(score); audio.setPaused(true); state = transition(state, { type: 'WIN' }); state = transition(state, { type: 'SET_SCORE', score }); syncUI(); },
+  onVictory: (score) => { persistScore(score); audio.setPaused(true); state = transition(state, { type: 'WIN' }); state = transition(state, { type: 'SET_SCORE', score }); $('#victory-score').textContent = String(score).padStart(6, '0'); syncUI(); },
   onSound: (name) => audio.playEffect(name),
 });
 
@@ -148,6 +148,7 @@ $('#pause-button').addEventListener('click', () => togglePause());
 $('#pause-home').addEventListener('click', () => { game.stop(); audio.setPaused(true); state = transition(state, { type: 'RETURN_TITLE' }); syncUI(); });
 $('#retry-button').addEventListener('click', () => { state = transition(state, { type: 'RETURN_TITLE' }); syncUI(); });
 $('#victory-home').addEventListener('click', () => { state = transition(state, { type: 'RETURN_TITLE' }); syncUI(); });
+$('#victory-ranking').addEventListener('click', () => { state = transition(state, { type: 'RETURN_TITLE' }); state = transition(state, { type: 'OPEN_RANKING' }); syncUI(); });
 $('#sound-toggle').addEventListener('click', (event) => {
   soundEnabled = !soundEnabled;
   event.currentTarget.setAttribute('aria-pressed', String(soundEnabled));

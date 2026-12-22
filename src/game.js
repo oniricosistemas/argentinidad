@@ -1,7 +1,7 @@
 import { POWERUPS, WEAPONS, buildShots, getWeapon } from './combat.js';
 import { ENEMY_TYPES, getEnemyType } from './actors.js';
 import { LEVELS, bossPhaseAtHealth, canExitStage, nextLevelIndex } from './levels.js';
-import { activatePowerup, applyKonamiReward, CHECKPOINTS, COMBAT_BALANCE, isPickupReachable, newlyReachedCheckpoints, playerTouchesEnemy, resolvePlayerHit, scaleBossHealth } from './mechanics.js';
+import { activatePowerup, applyKonamiReward, CHECKPOINTS, COMBAT_BALANCE, isPickupReachable, newlyReachedCheckpoints, playerTouchesEnemy, resolvePlayerHit, scaleBossHealth, trenchShouldDamage } from './mechanics.js';
 
 const WIDTH = 320;
 const HEIGHT = 180;
@@ -499,12 +499,9 @@ export class Game {
   }
 
   updateWorldHazards() {
-    if (this.level.mechanic.effect !== 'trenches' || !this.player.onGround || this.hazardCooldown > 0) return;
-    const trench = [0.46, 0.73].some((ratio) => Math.abs(this.player.x - this.worldWidth * ratio) < 9);
-    if (trench) {
-      this.hazardCooldown = 1.8;
-      this.damagePlayer();
-    }
+    if (this.level.mechanic.effect !== 'trenches' || !trenchShouldDamage(this.player, this.hazardCooldown, this.worldWidth)) return;
+    this.hazardCooldown = 1.8;
+    this.damagePlayer();
   }
 
   damagePlayer() {

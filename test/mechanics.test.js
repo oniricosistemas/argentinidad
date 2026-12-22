@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { activatePowerup, applyKonamiReward, COMBAT_BALANCE, isPickupReachable, newlyReachedCheckpoints, playerTouchesEnemy, resolvePlayerHit, scaleBossHealth } from '../src/mechanics.js';
+import { activatePowerup, applyKonamiReward, COMBAT_BALANCE, isPickupReachable, newlyReachedCheckpoints, playerTouchesEnemy, resolvePlayerHit, scaleBossHealth, trenchShouldDamage } from '../src/mechanics.js';
 
 test('combat recovery and ranged pressure leave a reaction window', () => {
   assert.ok(COMBAT_BALANCE.playerInvulnerabilitySeconds >= 4.5);
@@ -9,6 +9,14 @@ test('combat recovery and ranged pressure leave a reaction window', () => {
   assert.ok(COMBAT_BALANCE.enemyProjectileSpeed <= 45);
   assert.equal(scaleBossHealth(12), 7);
   assert.equal(scaleBossHealth(30, true), 30);
+});
+
+test('trench hazards cannot damage an invulnerable player or re-hit during their cooldown', () => {
+  const trenchPlayer = { x: 662.4, onGround: true, invulnerable: 0 };
+  assert.equal(trenchShouldDamage(trenchPlayer, 0, 1440), true);
+  assert.equal(trenchShouldDamage({ ...trenchPlayer, invulnerable: 4 }, 0, 1440), false);
+  assert.equal(trenchShouldDamage(trenchPlayer, 1.8, 1440), false);
+  assert.equal(trenchShouldDamage({ ...trenchPlayer, onGround: false }, 0, 1440), false);
 });
 
 test('jumping players can still collect ground power-ups within the generous pickup radius', () => {

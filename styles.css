@@ -66,6 +66,7 @@ h2 { margin-bottom: 14px; font-size: clamp(21px, 3vw, 32px); line-height: 1.05; 
 kbd { min-width: 24px; padding: 4px 5px; text-align: center; border: 1px solid var(--line); color: var(--gold); background: #0b1720; font: inherit; }
 .result-panel { text-align: center; }
 .result-panel .button { margin-top: 8px; }
+.result-actions { justify-content: center; }
 .ranking-list { display: grid; gap: 7px; margin: 15px 0; padding: 0; list-style: none; counter-reset: ranking; }
 .ranking-list li { display: grid; grid-template-columns: 28px 1fr auto; gap: 9px; align-items: center; padding: 8px; border-bottom: 1px solid var(--line); font: 10px 'DM Mono', monospace; }
 .ranking-list li::before { counter-increment: ranking; content: counter(ranking, decimal-leading-zero); color: var(--gold); }
