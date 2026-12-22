@@ -2,6 +2,7 @@ import { POWERUPS, WEAPONS, buildShots, getWeapon } from './combat.js';
 import { ENEMY_TYPES, getEnemyType } from './actors.js';
 import { LEVELS, bossPhaseAtHealth, canExitStage, nextLevelIndex } from './levels.js';
 import { activatePowerup, applyKonamiReward, CHECKPOINTS, COMBAT_BALANCE, isPickupReachable, newlyReachedCheckpoints, playerTouchesEnemy, resolvePlayerHit, scaleBossHealth, trenchShouldDamage } from './mechanics.js';
+import { drawCheckpoint, drawEnemyProjectile, drawEnemySprite, drawGround, drawHeroSprite, drawParticle, drawPickup, drawPlatform, drawProjectile, drawTitleScene as paintTitleBackdrop, drawWorldBackdrop } from './renderer.js';
 
 const WIDTH = 320;
 const HEIGHT = 180;
@@ -584,166 +585,37 @@ export class Game {
     const c = this.ctx;
     const cam = this.camera;
     c.imageSmoothingEnabled = false;
-    const palette = this.level.palette;
     c.clearRect(0, 0, WIDTH, HEIGHT);
-    c.fillStyle = palette.horizon; c.fillRect(0, 0, WIDTH, HEIGHT);
-    c.fillStyle = palette.sky; c.fillRect(0, 0, WIDTH, 63);
-    c.fillStyle = palette.far;
-    for (let x = -50 - (cam * 0.15 % 80); x < WIDTH + 80; x += 80) {
-      if (['puerto', 'ferrocarril', 'ciudad-industrial', 'oficina-nocturna', 'arena-de-la-grieta'].includes(this.level.theme)) {
-        c.fillRect(x + 5, 57, 28, 50); c.fillRect(x + 9, 47, 20, 12);
-        c.fillStyle = palette.accent;
-        for (let row = 0; row < 3; row++) c.fillRect(x + 10 + row * 6, 65, 3, 4);
-        c.fillStyle = palette.far;
-      } else {
-        c.fillRect(x, 62, 40, 46); c.fillRect(x + 10, 48, 22, 24);
-        c.fillStyle = palette.accent; c.fillRect(x + 12, 70, 4, 3); c.fillRect(x + 28, 81, 3, 4);
-        c.fillStyle = palette.far;
-      }
-    }
-    c.fillStyle = palette.accent; c.fillRect(0, 105, WIDTH, 15);
-    c.fillStyle = palette.ground; c.fillRect(0, FLOOR, WIDTH, HEIGHT - FLOOR);
-    for (let x = -((cam * 0.6) % 18); x < WIDTH; x += 18) {
-      c.fillStyle = x % 36 === 0 ? palette.far : palette.platform; c.fillRect(x, FLOOR - 2, 9, 3);
-      c.fillStyle = palette.accent; c.fillRect(x + 5, FLOOR + 7, 3, 2);
-    }
-    for (const platform of this.platforms) {
-      const x = Math.round(platform.x - cam);
-      if (x + platform.w < 0 || x > WIDTH) continue;
-      c.fillStyle = palette.platform; c.fillRect(x, platform.y, platform.w, 5);
-      c.fillStyle = palette.accent; c.fillRect(x, platform.y, platform.w, 2);
-      c.fillStyle = palette.ground; c.fillRect(x + 5, platform.y + 5, 3, FLOOR - platform.y - 5);
-    }
-    for (const checkpoint of CHECKPOINTS) this.drawCheckpoint(checkpoint, cam);
-    for (const pickup of this.pickups) if (!pickup.taken) this.drawPickup(pickup, cam);
+    drawWorldBackdrop(c, this.level, cam, time);
+    drawGround(c, this.level, cam, time, this.worldWidth);
+    for (const platform of this.platforms) drawPlatform(c, platform, this.level, cam, time);
+    for (const checkpoint of CHECKPOINTS) drawCheckpoint(c, checkpoint, this.checkpointX >= checkpoint, cam, time);
+    for (const pickup of this.pickups) if (!pickup.taken) drawPickup(c, pickup, cam, time);
     const signX = this.worldWidth - 72 - cam;
     if (signX > -40 && signX < WIDTH + 20) {
-      c.fillStyle = '#634932'; c.fillRect(signX, FLOOR - 32, 4, 32);
-      c.fillStyle = '#f2d48a'; c.fillRect(signX - 18, FLOOR - 44, 42, 15);
-      c.fillStyle = '#613d32'; c.font = '6px monospace'; c.fillText('ESTABILIDAD →', signX - 16, FLOOR - 34);
+      c.fillStyle = '#4b352d'; c.fillRect(signX, FLOOR - 32, 3, 32);
+      c.fillStyle = '#e9c77b'; c.fillRect(signX - 18, FLOOR - 44, 42, 15);
+      c.fillStyle = '#4b352d'; c.fillRect(signX - 16, FLOOR - 41, 38, 1); c.fillRect(signX - 16, FLOOR - 33, 38, 1);
+      c.fillStyle = '#4b352d'; c.font = '6px monospace'; c.fillText('ESTABILIDAD >', signX - 16, FLOOR - 35);
     }
-    for (const enemy of this.enemies) if (enemy.alive && enemy.active !== false) this.drawEnemy(enemy, cam, time);
-    for (const bullet of this.enemyBullets) this.drawEnemyBullet(bullet, cam);
-    for (const bullet of this.bullets) this.drawBullet(bullet, cam);
-    for (const particle of this.particles) {
-      c.globalAlpha = Math.max(0, particle.life * 2);
-      c.fillStyle = particle.color; c.fillRect(Math.round(particle.x - cam), Math.round(particle.y), 2, 2);
-    }
-    c.globalAlpha = 1;
-    this.drawPlayer(c, time);
-    if (this.paused) {
-      c.fillStyle = '#07121c88'; c.fillRect(0, 0, WIDTH, HEIGHT);
-    }
-  }
-
-  drawCheckpoint(x, cam) {
-    const c = this.ctx, sx = Math.round(x - cam);
-    if (sx < -10 || sx > WIDTH + 10) return;
-    c.fillStyle = '#5c4633'; c.fillRect(sx, FLOOR - 28, 2, 28);
-    c.fillStyle = this.checkpointX >= x ? '#62e6c6' : '#81918a';
-    c.fillRect(sx + 2, FLOOR - 27, 11, 6);
-    c.fillStyle = '#f4e4b7'; c.fillRect(sx + 2, FLOOR - 27, 4, 2);
-  }
-
-  drawPickup(pickup, cam) {
-    const c = this.ctx, x = Math.round(pickup.x - cam), y = FLOOR - 11;
-    if (x < -12 || x > WIDTH + 12) return;
-    const color = pickup.type === 'weapon' ? '#7de5ff' : POWERUPS.find((item) => item.id === pickup.id)?.color || '#ff7b72';
-    c.fillStyle = '#10212b'; c.fillRect(x - 6, y - 6, 13, 13);
-    c.fillStyle = color; c.fillRect(x - 4, y - 4, 9, 9);
-    c.fillStyle = '#10212b';
-    const symbol = pickup.type === 'weapon' ? 'W' : pickup.id === 'speed' ? '»' : pickup.id === 'shield' ? '◈' : '+';
-    c.font = '7px monospace'; c.fillText(symbol, x - 2, y + 2);
-  }
-
-  drawBullet(bullet, cam) {
-    const c = this.ctx, x = Math.round(bullet.x - cam), y = Math.round(bullet.y);
-    c.fillStyle = bullet.color;
-    if (bullet.kind === 'laser') c.fillRect(x - 3, y - 1, 8, 3);
-    else if (bullet.kind === 'rocket') { c.fillRect(x - 3, y - 2, 7, 4); c.fillStyle = '#fff2a1'; c.fillRect(x - (bullet.vx > 0 ? 5 : -5), y - 1, 2, 2); }
-    else if (bullet.kind === 'flame') c.fillRect(x - 2, y - 2, 5, 4);
-    else c.fillRect(x - 2, y - 1, 5, 2);
-  }
-
-  drawEnemy(enemy, cam, time) {
-    const c = this.ctx, x = Math.round(enemy.x - cam), y = Math.round(enemy.y);
-    if (x < -48 || x > WIDTH + 48) return;
-    if (enemy.isBoss) {
-      c.fillStyle = '#202b36'; c.fillRect(x + 3, y + 10, enemy.w - 6, enemy.h - 10);
-      c.fillStyle = enemy.color; c.fillRect(x + 2, y + 5, enemy.w - 4, 19);
-      c.fillStyle = '#f0d7a0'; c.fillRect(x + 8, y + 9, enemy.w - 16, 5);
-      c.fillStyle = '#26343d'; c.fillRect(x + 10, y + 11, 2, 2); c.fillRect(x + enemy.w - 12, y + 11, 2, 2);
-      c.fillStyle = '#202b36'; c.fillRect(x + 4, y + enemy.h - 3, 7, 4); c.fillRect(x + enemy.w - 11, y + enemy.h - 3, 7, 4);
-      c.fillStyle = '#101a24'; c.fillRect(x - 4, y - 5, enemy.w + 8, 3);
-      c.fillStyle = '#ff7465'; c.fillRect(x - 4, y - 5, (enemy.w + 8) * Math.max(0, enemy.hp / enemy.maxHp), 3);
-      c.fillStyle = '#fff0d0'; c.font = '6px monospace'; c.fillText(enemy.name.toUpperCase(), x - 8, y - 8);
-      return;
-    }
-    const wobble = Math.sin(time / 130 + enemy.phase) > 0 ? 1 : 0;
-    c.fillStyle = '#26323b';
-    if (enemy.behavior === 'vehicle-charge') {
-      c.fillStyle = enemy.color; c.fillRect(x, y + 3, enemy.w, enemy.h - 4);
-      c.fillStyle = '#e9d8ae'; c.fillRect(x + 4, y, enemy.w - 8, 6);
-      c.fillStyle = '#26323b'; c.fillRect(x + 3, y + enemy.h - 3, 5, 4); c.fillRect(x + enemy.w - 8, y + enemy.h - 3, 5, 4);
-    } else if (enemy.kind === 'air') {
-      c.fillStyle = enemy.color; c.fillRect(x + 3, y + 3 + wobble, enemy.w - 6, enemy.h - 5);
-      c.fillRect(x, y + 5, 5, 3); c.fillRect(x + enemy.w - 5, y + 5, 5, 3);
-      c.fillStyle = '#17242b'; c.fillRect(x + 6, y + 5, 2, 2);
-      return;
-    }
-    if (enemy.behavior === 'turret-burst') {
-      c.fillStyle = enemy.color; c.fillRect(x + 1, y + 3, enemy.w - 2, enemy.h - 3);
-      c.fillStyle = '#222d36'; c.fillRect(x + 4, y, 7, 6); c.fillRect(x + (enemy.facing > 0 ? enemy.w - 3 : -5), y + 8, 8, 3);
-    } else {
-      c.fillStyle = enemy.color || '#cf6758'; c.fillRect(x + 1, y + 1, enemy.w - 2, 7);
-      c.fillStyle = '#26323b'; c.fillRect(x + 2, y + 7, enemy.w - 4, enemy.h - 9);
-      c.fillStyle = '#f1d39a'; c.fillRect(x + 3, y + 3, enemy.w - 6, 3);
-      if (enemy.behavior === 'front-guard') { c.fillStyle = '#c9d4db'; c.fillRect(x + (enemy.facing > 0 ? enemy.w - 3 : 0), y + 5, 4, 11); }
-      if (enemy.behavior === 'paper-fan') { c.fillStyle = '#f5e8bd'; c.fillRect(x - 2, y + 2, 4, 5); }
-      c.fillStyle = '#222d32'; c.fillRect(x + 2, y + enemy.h - 3, 4, 3); c.fillRect(x + enemy.w - 6, y + enemy.h - 3, 4, 3);
-    }
-  }
-
-  drawEnemyBullet(bullet, cam) {
-    const c = this.ctx, x = Math.round(bullet.x - cam), y = Math.round(bullet.y);
-    c.fillStyle = bullet.color; c.fillRect(x - bullet.size, y - bullet.size, bullet.size * 2, bullet.size * 2);
-    c.fillStyle = '#fff2cd'; c.fillRect(x - 1, y - 1, 2, 2);
-  }
-
-  drawPlayer(c, time) {
-    const p = this.player, x = Math.round(p.x - this.camera), y = Math.round(p.y);
-    if (!p.dying && p.invulnerable > 0 && Math.floor(time / 75) % 2 === 0) return;
-    const coat = this.hero.color || '#62e6c6';
-    const skin = '#e7b888';
-    const run = Math.sin(p.animTime) > 0 ? 1 : -1;
-    const jumpPose = !p.onGround;
-    const legA = p.crouching ? 0 : jumpPose ? -2 : run * 2;
-    const legB = p.crouching ? 0 : jumpPose ? 2 : -run * 2;
-    const tilt = p.dying ? Math.max(0, 0.7 - this.deathTimer) * 1.5 : 0;
-    c.save();
-    c.translate(x + p.w / 2, y + p.h / 2);
-    if (tilt) c.rotate(tilt);
-    c.translate(-(x + p.w / 2), -(y + p.h / 2));
-    c.fillStyle = '#272e3b';
-    c.fillRect(x + 2 + legA, y + p.h - 5, 4, 5); c.fillRect(x + 7 + legB, y + p.h - 5, 4, 5);
-    c.fillStyle = coat; c.fillRect(x + 2, y + 7, 9, Math.max(5, p.h - 12));
-    c.fillStyle = skin; c.fillRect(x + (p.facing > 0 ? 7 : 1), y + 2, 7, 7);
-    c.fillStyle = this.hero.hairColor || '#3a2a27'; c.fillRect(x + (p.facing > 0 ? 7 : 1), y + 1, 7, 3);
-    c.fillStyle = '#f6e1bb'; c.fillRect(x + (p.facing > 0 ? 11 : 2), y + 4, 1, 1);
-    if (this.hero.id === 'ciro') { c.fillStyle = '#354b66'; c.fillRect(x + 2, y, 10, 3); c.fillStyle = '#ffd166'; c.fillRect(x + 9, y - 2, 3, 3); }
-    if (this.hero.id === 'tana') { c.fillStyle = '#514047'; c.fillRect(x + 1, y, 11, 3); c.fillStyle = '#ffd166'; c.fillRect(x + 8, y + 1, 3, 2); }
-    if (this.hero.id === 'malena') { c.fillStyle = '#523629'; c.fillRect(x + 1, y + 2, 2, 5); c.fillStyle = '#d8fff2'; c.fillRect(x + 8, y + 4, 4, 2); }
+    for (const enemy of this.enemies) if (enemy.alive && enemy.active !== false) drawEnemySprite(c, enemy, cam, time);
+    for (const bullet of this.enemyBullets) drawEnemyProjectile(c, bullet, cam, time);
+    for (const bullet of this.bullets) drawProjectile(c, bullet, cam, time);
+    for (const particle of this.particles) drawParticle(c, particle, cam);
     const aimUp = this.keys.has('ArrowUp') || this.keys.has('KeyW');
     const aimDown = this.keys.has('ArrowDown') || this.keys.has('KeyS');
-    c.fillStyle = '#454b55';
-    if (aimUp) c.fillRect(x + 5, y - 5, 3, 8);
-    else if (aimDown) c.fillRect(x + 5, y + 9, 3, 8);
-    else if (p.facing > 0) c.fillRect(x + 10, y + 9, 9, 3);
-    else c.fillRect(x - 7, y + 9, 9, 3);
-    c.fillStyle = WEAPONS[this.weaponIndex].color;
-    if (p.shotFlash > 0) c.fillRect(x + (p.facing > 0 ? 18 : -10), y + 9, 4, 3);
-    if (p.crouching) { c.fillStyle = coat; c.fillRect(x, y + 10, 12, 4); }
-    if (this.powerups.shield > 0) { c.strokeStyle = '#62e6c699'; c.lineWidth = 1; c.strokeRect(x - 2, y - 2, 16, p.h + 4); }
-    c.restore();
+    drawHeroSprite(c, this.hero, this.player, cam, time, {
+      weaponId: WEAPONS[this.weaponIndex].id,
+      aimUp,
+      aimDown,
+      shield: this.powerups.shield,
+    });
+  }
+
+  drawTitleBackdrop(time = 0) {
+    const c = this.ctx;
+    c.imageSmoothingEnabled = false;
+    c.clearRect(0, 0, WIDTH, HEIGHT);
+    paintTitleBackdrop(c, time);
   }
 }
