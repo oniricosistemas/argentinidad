@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { LEVELS, nextLevelIndex, canExitStage } from '../src/levels.js';
+import { LEVELS, nextLevelIndex, canExitStage, bossPhaseAtHealth } from '../src/levels.js';
 
 const agreedBosses = [
   ['El Cronófago', 'La Brújula Rota'],
@@ -37,6 +37,13 @@ test('a level exit requires its miniboss and final boss, but not every optional 
   assert.equal(canExitStage(1267, 1320, bosses), false);
   assert.equal(canExitStage(1268, 1320, bosses), true);
   assert.equal(canExitStage(1320, 1320, [{ alive: false }, { alive: true }]), false);
+});
+
+test('the final boss advances through its three distinct phases as health falls', () => {
+  const boss = LEVELS[9].boss;
+  assert.equal(bossPhaseAtHealth(boss, 30).name, 'Atril de ecos');
+  assert.equal(bossPhaseAtHealth(boss, 20).name, 'Motosierra de neón');
+  assert.equal(bossPhaseAtHealth(boss, 10).name, 'El péndulo');
 });
 
 test('level progression advances through all ten eras and stops after the finale', () => {

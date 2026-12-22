@@ -1,7 +1,7 @@
 import { POWERUPS, WEAPONS, buildShots, getWeapon } from './combat.js';
 import { ENEMY_TYPES, getEnemyType } from './actors.js';
-import { LEVELS, canExitStage, nextLevelIndex } from './levels.js';
-import { activatePowerup, applyKonamiReward, CHECKPOINTS, newlyReachedCheckpoints, resolvePlayerHit } from './mechanics.js';
+import { LEVELS, bossPhaseAtHealth, canExitStage, nextLevelIndex } from './levels.js';
+import { activatePowerup, applyKonamiReward, CHECKPOINTS, COMBAT_BALANCE, newlyReachedCheckpoints, resolvePlayerHit, scaleBossHealth } from './mechanics.js';
 
 const WIDTH = 320;
 const HEIGHT = 180;
@@ -98,29 +98,32 @@ export class Game {
       };
     });
     const bossRows = [this.level.miniBoss, this.level.boss];
-    bossRows.forEach((definition, order) => this.enemies.push({
-      id: `${this.level.id}-boss-${order}`,
-      typeId: 'boss',
-      name: definition.name,
-      pattern: definition.pattern,
-      attack: definition.attack,
-      phases: definition.phases || [],
-      color: definition.color,
-      isBoss: true,
-      bossOrder: order,
-      x: Math.round(this.worldWidth * (order === 0 ? 0.7 : 0.87)),
-      y: FLOOR - 36,
-      baseY: FLOOR - 36,
-      w: 30,
-      h: 36,
-      hp: definition.health,
-      maxHp: definition.health,
-      alive: true,
-      active: false,
-      cooldown: 1.2,
-      phase: 0,
-      facing: -1,
-    }));
+    bossRows.forEach((definition, order) => {
+      const health = scaleBossHealth(definition.health, Boolean(definition.phases?.length));
+      this.enemies.push({
+        id: `${this.level.id}-boss-${order}`,
+        typeId: 'boss',
+        name: definition.name,
+        pattern: definition.pattern,
+        attack: definition.attack,
+        phases: definition.phases || [],
+        color: definition.color,
+        isBoss: true,
+        bossOrder: order,
+        x: Math.round(this.worldWidth * (order === 0 ? 0.7 : 0.87)),
+        y: FLOOR - 36,
+        baseY: FLOOR - 36,
+        w: 30,
+        h: 36,
+        hp: health,
+        maxHp: health,
+        alive: true,
+        active: false,
+        cooldown: 1.2,
+        phase: 0,
+        facing: -1,
+      });
+    });
     this.callbacks.onLevelChange?.(this.level, index);
   }
 
@@ -431,10 +434,7 @@ export class Game {
   }
 
   getBossPhase(boss) {
-    if (!boss.phases?.length) return { name: boss.name, attack: boss.attack };
-    const lostRatio = 1 - Math.max(0, boss.hp) / boss.maxHp;
-    const index = Math.min(boss.phases.length - 1, Math.floor(lostRatio * boss.phases.length));
-    return boss.phases[index];
+    return bossPhaseAtHealth(boss, boss.hp);
   }
 
   updateBoss(boss, dt) {
@@ -451,8 +451,8 @@ export class Game {
     const originX = enemy.x + enemy.w / 2, originY = enemy.y + enemy.h / 2;
     const aimed = Math.atan2((p.y + p.h / 2) - originY, (p.x + p.w / 2) - originX);
     const angles = enemy.behavior === 'paper-fan' ? [-0.38, -0.18, 0, 0.18, 0.38] : enemy.behavior === 'turret-burst' ? [-0.16, 0, 0.16] : [0];
-    for (const offset of angles) this.spawnEnemyBullet(originX, originY, Math.cos(aimed + offset) * 78, Math.sin(aimed + offset) * 78, enemy.color || '#ff8b67');
-    enemy.cooldown = enemy.behavior === 'turret-burst' ? 2.6 : enemy.behavior === 'paper-fan' ? 2.1 : 1.8;
+    for (const offset of angles) this.spawnEnemyBullet(originX, originY, Math.cos(aimed + offset) * COMBAT_BALANCE.enemyProjectileSpeed, Math.sin(aimed + offset) * COMBAT_BALANCE.enemyProjectileSpeed, enemy.color || '#ff8b67');
+    enemy.cooldown = enemy.behavior === 'turret-burst' ? 4.2 : enemy.behavior === 'paper-fan' ? 3.8 : 3.4;
   }
 
   fireBossPattern(boss) {
@@ -461,25 +461,25 @@ export class Game {
     const p = this.player;
     const ox = boss.x + boss.w / 2, oy = boss.y + boss.h / 2;
     const aim = Math.atan2((p.y + p.h / 2) - oy, (p.x + p.w / 2) - ox);
-    const emit = (angle, speed = 92) => this.spawnEnemyBullet(ox, oy, Math.cos(angle) * speed, Math.sin(angle) * speed, boss.color || '#ff715f', 3);
+    const emit = (angle, speed = COMBAT_BALANCE.bossProjectileSpeed) => this.spawnEnemyBullet(ox, oy, Math.cos(angle) * speed, Math.sin(angle) * speed, boss.color || '#ff715f', 3);
     if (attack.includes('orbit') || attack.includes('pulse')) {
-      for (let i = 0; i < 8; i++) emit((Math.PI * 2 * i) / 8 + boss.phase, 68);
+      for (let i = 0; i < 8; i++) emit((Math.PI * 2 * i) / 8 + boss.phase, COMBAT_BALANCE.bossProjectileSpeed);
     } else if (attack.includes('charge') || attack.includes('advance')) {
       boss.x += Math.sign(p.x - boss.x) * 26;
-      for (const offset of [-0.3, 0, 0.3]) emit(aim + offset, 86);
+      for (const offset of [-0.3, 0, 0.3]) emit(aim + offset);
     } else if (attack.includes('suction')) {
       p.x += Math.sign(boss.x - p.x) * 14;
-      for (const offset of [-0.2, 0.2]) emit(aim + offset, 75);
+      for (const offset of [-0.2, 0.2]) emit(aim + offset);
     } else if (attack.includes('sweep') || attack.includes('pendulum')) {
-      for (let i = -2; i <= 2; i++) emit(aim + i * 0.24 + Math.sin(boss.phase) * 0.2, 82);
+      for (let i = -2; i <= 2; i++) emit(aim + i * 0.24 + Math.sin(boss.phase) * 0.2);
     } else if (attack.includes('grid') || attack.includes('rewrite') || attack.includes('decree')) {
-      for (const x of [0.2, 0.42, 0.64, 0.84]) this.spawnEnemyBullet(this.camera + WIDTH * x, 20, 0, 90, boss.color || '#e5c15d', 3);
+      for (const x of [0.2, 0.42, 0.64, 0.84]) this.spawnEnemyBullet(this.camera + WIDTH * x, 20, 0, COMBAT_BALANCE.bossProjectileSpeed, boss.color || '#e5c15d', 3);
     } else if (attack.includes('fan') || attack.includes('wave') || attack.includes('barrage') || attack.includes('crossfire') || attack.includes('echo') || attack.includes('decoy') || attack.includes('salvo')) {
-      for (const offset of [-0.36, -0.18, 0, 0.18, 0.36]) emit(aim + offset, 86);
+      for (const offset of [-0.36, -0.18, 0, 0.18, 0.36]) emit(aim + offset);
     } else {
-      emit(aim, 96);
+      emit(aim);
     }
-    boss.cooldown = boss.phases?.length ? Math.max(0.52, 1.3 - boss.bossOrder * 0.12) : 1.45;
+    boss.cooldown = Math.max(2, COMBAT_BALANCE.bossAttackIntervalSeconds - boss.bossOrder * 0.15);
   }
 
   spawnEnemyBullet(x, y, vx, vy, color, size = 2) {
@@ -504,7 +504,7 @@ export class Game {
     if (this.level.mechanic.effect !== 'trenches' || !this.player.onGround || this.hazardCooldown > 0) return;
     const trench = [0.46, 0.73].some((ratio) => Math.abs(this.player.x - this.worldWidth * ratio) < 9);
     if (trench) {
-      this.hazardCooldown = 1.1;
+      this.hazardCooldown = 1.8;
       this.damagePlayer();
     }
   }
@@ -520,7 +520,7 @@ export class Game {
       this.emit('hurt');
       return;
     }
-    p.invulnerable = 1.45;
+    p.invulnerable = COMBAT_BALANCE.playerInvulnerabilitySeconds;
     p.x = this.checkpointX;
     p.y = FLOOR - p.h;
     p.vy = -55;

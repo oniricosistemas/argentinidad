@@ -1,6 +1,18 @@
 import { POWERUPS } from './combat.js';
 
 export const CHECKPOINTS = [500, 950];
+export const COMBAT_BALANCE = {
+  playerInvulnerabilitySeconds: 3.6,
+  bossAttackIntervalSeconds: 3.4,
+  bossProjectileSpeed: 48,
+  enemyProjectileSpeed: 46,
+  bossHealthScale: 0.68,
+};
+
+export function scaleBossHealth(baseHealth, finalPhaseBoss = false) {
+  const scale = finalPhaseBoss ? 1 : COMBAT_BALANCE.bossHealthScale;
+  return Math.max(4, Math.round(baseHealth * scale));
+}
 
 export function activatePowerup(run, id) {
   const powerup = POWERUPS.find((item) => item.id === id);

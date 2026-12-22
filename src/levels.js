@@ -78,6 +78,14 @@ export const LEVELS = [
   },
 ];
 
+export function bossPhaseAtHealth(boss, health = boss.maxHp ?? boss.health) {
+  if (!boss.phases?.length) return { name: boss.name, attack: boss.attack };
+  const maxHealth = boss.maxHp ?? boss.health;
+  const lostRatio = 1 - Math.max(0, health) / maxHealth;
+  const index = Math.min(boss.phases.length - 1, Math.floor(lostRatio * boss.phases.length));
+  return boss.phases[index];
+}
+
 export function canExitStage(playerX, worldWidth, bosses) {
   return playerX >= worldWidth - 52 && bosses.every((boss) => !boss.alive);
 }

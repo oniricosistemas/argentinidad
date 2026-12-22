@@ -1,6 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { activatePowerup, applyKonamiReward, newlyReachedCheckpoints, resolvePlayerHit } from '../src/mechanics.js';
+import { activatePowerup, applyKonamiReward, COMBAT_BALANCE, newlyReachedCheckpoints, resolvePlayerHit, scaleBossHealth } from '../src/mechanics.js';
+
+test('combat recovery and ranged pressure leave a reaction window', () => {
+  assert.ok(COMBAT_BALANCE.playerInvulnerabilitySeconds >= 3.5);
+  assert.ok(COMBAT_BALANCE.bossAttackIntervalSeconds >= 3.2);
+  assert.ok(COMBAT_BALANCE.bossProjectileSpeed <= 50);
+  assert.ok(COMBAT_BALANCE.enemyProjectileSpeed <= 50);
+  assert.equal(scaleBossHealth(12), 8);
+  assert.equal(scaleBossHealth(30, true), 30);
+});
 
 test('speed and protection pickups activate their timed effects and life pickups increment safely', () => {
   const run = { lives: 3, speed: 0, shield: 0 };
