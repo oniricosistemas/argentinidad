@@ -13,6 +13,9 @@ let messageTimer = 0;
 
 const game = new Game(canvas, {
   onScore: (score) => { state = transition(state, { type: 'SET_SCORE', score }); syncUI(); },
+  onLevelChange: (level, index) => { $('#hud-level').textContent = `NIVEL ${String(index + 1).padStart(2, '0')} · ${level.name.toUpperCase()}`; showMessage(level.name); },
+  onBossWarning: (name) => showMessage(`JEFE: ${name}`),
+  onBossDefeated: (name) => showMessage(`${name} SUPERADO`),
   onLives: (lives) => { currentLives = lives; updateLives(); },
   onWeapon: (weapon, index) => { $('#hud-weapon').textContent = `ARMA ${index + 1} · ${weapon.name.toUpperCase()}`; },
   onPowerUp: (message) => showMessage(message),
@@ -82,8 +85,6 @@ function syncUI() {
   hud.hidden = !inGame;
   $('#hud-score').textContent = `PUNTAJE · ${String(state.score).padStart(6, '0')}`;
   updateLives();
-  if (state.screen === 'paused') game.setPaused(true);
-  else if (state.screen === 'playing') game.setPaused(false);
   if (state.screen === 'select') buildHeroCards();
 }
 
@@ -96,12 +97,11 @@ $('#confirm-hero').addEventListener('click', () => {
   currentLives = 3;
   updateLives();
   const hero = CHARACTERS[state.selectedHero];
-  $('#hud-level').textContent = 'NIVEL 01 · LA SELVA';
   $('#hud-weapon').textContent = 'ARMA 1 · CONVENCIONAL';
   game.start(hero);
   syncUI();
 });
-$('#resume-button').addEventListener('click', () => { state = transition(state, { type: 'RESUME' }); syncUI(); });
+$('#resume-button').addEventListener('click', () => { state = transition(state, { type: 'RESUME' }); game.setPaused(false); syncUI(); });
 $('#pause-home').addEventListener('click', () => { game.stop(); state = transition(state, { type: 'RETURN_TITLE' }); syncUI(); });
 $('#retry-button').addEventListener('click', () => { state = transition(state, { type: 'RETURN_TITLE' }); syncUI(); });
 $('#victory-home').addEventListener('click', () => { state = transition(state, { type: 'RETURN_TITLE' }); syncUI(); });
@@ -114,8 +114,8 @@ $('#sound-toggle').addEventListener('click', (event) => {
 
 window.addEventListener('keydown', (event) => {
   if (event.code !== 'Escape') return;
-  if (state.screen === 'playing') state = transition(state, { type: 'PAUSE' });
-  else if (state.screen === 'paused') state = transition(state, { type: 'RESUME' });
+  if (state.screen === 'playing') { state = transition(state, { type: 'PAUSE' }); game.setPaused(true); }
+  else if (state.screen === 'paused') { state = transition(state, { type: 'RESUME' }); game.setPaused(false); }
   else return;
   syncUI();
 });

@@ -1,16 +1,11 @@
 import { POWERUPS, WEAPONS, buildShots, getWeapon } from './combat.js';
+import { ENEMY_TYPES, getEnemyType } from './actors.js';
+import { LEVELS, canExitStage, nextLevelIndex } from './levels.js';
 import { activatePowerup, CHECKPOINTS, newlyReachedCheckpoints, resolvePlayerHit } from './mechanics.js';
 
 const WIDTH = 320;
 const HEIGHT = 180;
 const FLOOR = 155;
-const WORLD_WIDTH = 1360;
-const PLATFORMS = [
-  { x: 215, y: 132, w: 46 },
-  { x: 456, y: 119, w: 54 },
-  { x: 697, y: 137, w: 48 },
-  { x: 1030, y: 125, w: 50 },
-];
 
 export class Game {
   constructor(canvas, callbacks = {}) {
@@ -33,7 +28,6 @@ export class Game {
   reset(hero = { id: 'malena', color: '#62e6c6', speed: 1, jump: 1 }) {
     this.hero = hero;
     this.player = { x: 28, y: FLOOR - 21, w: 12, h: 21, vy: 0, facing: 1, onGround: true, crouching: false, invulnerable: 0, shotFlash: 0, animTime: 0, dying: false };
-    this.camera = 0;
     this.score = 0;
     this.lives = 3;
     this.deathTimer = 0;
@@ -41,24 +35,92 @@ export class Game {
     this.elapsed = 0;
     this.weaponIndex = 0;
     this.powerups = { speed: 0, shield: 0 };
+    this.bullets = [];
+    this.enemyBullets = [];
+    this.particles = [];
+    this.loadLevel(0);
+  }
+
+  loadLevel(index) {
+    this.levelIndex = index;
+    this.level = LEVELS[index];
+    this.worldWidth = this.level.worldWidth;
+    this.camera = 0;
     this.checkpointIndex = -1;
     this.checkpointX = 28;
+    this.hazardCooldown = 0;
     this.bullets = [];
+    this.enemyBullets = [];
     this.particles = [];
+    this.player.x = 28;
+    this.player.y = FLOOR - this.player.h;
+    this.player.vy = 0;
+    this.player.onGround = true;
+    this.platforms = Array.from({ length: 5 }, (_, i) => ({
+      x: 180 + i * ((this.worldWidth - 420) / 5),
+      baseX: 180 + i * ((this.worldWidth - 420) / 5),
+      y: [132, 119, 137, 125, 131][i],
+      w: [46, 54, 48, 52, 48][i],
+      phase: i * 0.8,
+    }));
     this.pickups = [
-      { x: 170, type: 'weapon', id: 'spread', taken: false },
-      { x: 385, type: 'powerup', id: 'speed', taken: false },
-      { x: 525, type: 'weapon', id: 'laser', taken: false },
-      { x: 690, type: 'powerup', id: 'shield', taken: false },
-      { x: 830, type: 'weapon', id: 'flame', taken: false },
-      { x: 1000, type: 'powerup', id: 'life', taken: false },
-      { x: 1120, type: 'weapon', id: 'rocket', taken: false },
+      { x: Math.round(this.worldWidth * 0.13), type: 'weapon', id: 'spread', taken: false },
+      { x: Math.round(this.worldWidth * 0.28), type: 'powerup', id: 'speed', taken: false },
+      { x: Math.round(this.worldWidth * 0.4), type: 'weapon', id: 'laser', taken: false },
+      { x: Math.round(this.worldWidth * 0.53), type: 'powerup', id: 'shield', taken: false },
+      { x: Math.round(this.worldWidth * 0.65), type: 'weapon', id: 'flame', taken: false },
+      { x: Math.round(this.worldWidth * 0.77), type: 'powerup', id: 'life', taken: false },
+      { x: Math.round(this.worldWidth * 0.88), type: 'weapon', id: 'rocket', taken: false },
     ];
-    this.enemies = [
-      { id: 'scout-1', x: 300, y: FLOOR - 16, w: 13, h: 16, hp: 2, alive: true, phase: 0 },
-      { id: 'scout-2', x: 575, y: FLOOR - 16, w: 13, h: 16, hp: 2, alive: true, phase: 1 },
-      { id: 'scout-3', x: 850, y: FLOOR - 16, w: 13, h: 16, hp: 2, alive: true, phase: 2 },
-    ];
+    const positions = [0.19, 0.31, 0.43, 0.55, 0.62];
+    this.enemies = positions.map((ratio, index) => {
+      const type = getEnemyType(this.level.enemyTypes[index % this.level.enemyTypes.length]);
+      const isAir = type.kind === 'air';
+      const width = type.width || (isAir ? 16 : 14);
+      const height = type.height || (isAir ? 12 : 16);
+      return {
+        id: `${this.level.id}-${type.id}-${index}`,
+        ...type,
+        typeId: type.id,
+        x: Math.round(this.worldWidth * ratio),
+        y: isAir ? FLOOR - 50 - (index % 2) * 10 : FLOOR - height,
+        baseY: isAir ? FLOOR - 50 - (index % 2) * 10 : FLOOR - height,
+        w: width,
+        h: height,
+        maxHp: type.hp,
+        alive: true,
+        active: true,
+        phase: index * 0.9,
+        cooldown: 1.1 + (index % 3) * 0.5,
+        facing: -1,
+        travelDirection: index % 2 === 0 ? 1 : -1,
+      };
+    });
+    const bossRows = [this.level.miniBoss, this.level.boss];
+    bossRows.forEach((definition, order) => this.enemies.push({
+      id: `${this.level.id}-boss-${order}`,
+      typeId: 'boss',
+      name: definition.name,
+      pattern: definition.pattern,
+      attack: definition.attack,
+      phases: definition.phases || [],
+      color: definition.color,
+      isBoss: true,
+      bossOrder: order,
+      x: Math.round(this.worldWidth * (order === 0 ? 0.7 : 0.87)),
+      y: FLOOR - 36,
+      baseY: FLOOR - 36,
+      w: 30,
+      h: 36,
+      hp: definition.health,
+      maxHp: definition.health,
+      alive: true,
+      active: false,
+      cooldown: 1.2,
+      phase: 0,
+      facing: -1,
+    }));
+    this.callbacks.onLevelChange?.(this.level, index);
   }
 
   start(hero) {
@@ -99,6 +161,9 @@ export class Game {
 
   update(dt) {
     this.elapsed += dt;
+    if (this.level.mechanic.effect === 'platforms') {
+      for (const platform of this.platforms) platform.x = platform.baseX + Math.sin(this.elapsed * 1.4 + platform.phase) * 24;
+    }
     if (this.deathTimer > 0) {
       this.deathTimer -= dt;
       this.player.vy += 220 * dt;
@@ -138,7 +203,9 @@ export class Game {
     p.h = p.crouching ? 13 : 21;
     if (left) p.x -= speed * dt;
     if (right) p.x += speed * dt;
-    p.x = Math.max(8, Math.min(WORLD_WIDTH - 18, p.x));
+    if (this.level.mechanic.effect === 'wind') p.x += Math.sin(this.elapsed * 1.7) * 7 * dt;
+    if (this.level.mechanic.effect === 'conveyor' && p.onGround && p.x > this.worldWidth * 0.3 && p.x < this.worldWidth * 0.72) p.x += 18 * dt;
+    p.x = Math.max(8, Math.min(this.worldWidth - 18, p.x));
     if (left || right) p.animTime += dt * (this.hero.speed || 1) * 13;
 
     if (jump && p.onGround && !p.crouching) {
@@ -146,7 +213,7 @@ export class Game {
       p.onGround = false;
       this.emit('jump');
     }
-    p.vy += 430 * dt;
+    p.vy += (this.level.mechanic.effect === 'gravity' ? 260 : 430) * dt;
     p.y += p.vy * dt;
     const previousBottom = p.y + p.h - p.vy * dt;
     p.onGround = false;
@@ -155,7 +222,7 @@ export class Game {
       p.vy = 0;
       p.onGround = true;
     }
-    for (const platform of PLATFORMS) {
+    for (const platform of this.platforms) {
       if (p.x + p.w > platform.x && p.x < platform.x + platform.w && previousBottom <= platform.y && p.y + p.h >= platform.y && p.vy >= 0) {
         p.y = platform.y - p.h;
         p.vy = 0;
@@ -169,15 +236,25 @@ export class Game {
     this.updateBullets(dt);
     this.updatePickups();
     this.updateEnemies(dt);
+    this.updateEnemyBullets(dt);
+    this.updateWorldHazards();
     this.updateTimers(dt);
     this.updateCheckpoints();
     this.particles = this.particles.filter((particle) => (particle.life -= dt) > 0);
     for (const particle of this.particles) { particle.x += particle.vx * dt; particle.y += particle.vy * dt; particle.vy += 80 * dt; }
 
-    this.camera = Math.max(0, Math.min(WORLD_WIDTH - WIDTH, p.x - 104));
-    if (p.x >= WORLD_WIDTH - 52 && this.enemies.every((enemy) => !enemy.alive)) {
-      this.stop();
-      this.callbacks.onVictory?.(this.score);
+    this.camera = Math.max(0, Math.min(this.worldWidth - WIDTH, p.x - 104));
+    const bosses = this.enemies.filter((enemy) => enemy.isBoss);
+    if (canExitStage(p.x, this.worldWidth, bosses)) {
+      const next = nextLevelIndex(this.levelIndex);
+      if (next === null) {
+        this.stop();
+        this.callbacks.onVictory?.(this.score);
+      } else {
+        this.score += 250;
+        this.callbacks.onScore?.(this.score);
+        this.loadLevel(next);
+      }
     }
   }
 
@@ -204,10 +281,10 @@ export class Game {
       bullet.y += bullet.vy * dt;
       bullet.life -= dt;
       for (const enemy of this.enemies) {
-        if (!enemy.alive || bullet.hits.includes(enemy.id)) continue;
+        if (!enemy.alive || enemy.active === false || bullet.hits.includes(enemy.id)) continue;
         const overlaps = bullet.x >= enemy.x - 2 && bullet.x <= enemy.x + enemy.w + 2 && bullet.y >= enemy.y && bullet.y <= enemy.y + enemy.h;
         if (!overlaps) continue;
-        this.hitEnemy(enemy, bullet.damage);
+        this.hitEnemy(enemy, bullet.damage, bullet);
         bullet.hits.push(enemy.id);
         if (bullet.explosionRadius > 0) {
           for (const nearby of this.enemies) {
@@ -222,30 +299,178 @@ export class Game {
         }
       }
     }
-    this.bullets = this.bullets.filter((bullet) => bullet.life > 0 && bullet.x > -12 && bullet.x < WORLD_WIDTH + 12 && bullet.y > -12 && bullet.y < HEIGHT + 12);
+    this.bullets = this.bullets.filter((bullet) => bullet.life > 0 && bullet.x > -12 && bullet.x < this.worldWidth + 12 && bullet.y > -12 && bullet.y < HEIGHT + 12);
   }
 
-  hitEnemy(enemy, damage) {
+  hitEnemy(enemy, damage, bullet = null) {
+    if (enemy.behavior === 'front-guard' && bullet && Math.sign(bullet.vx) === -enemy.facing) damage = Math.max(1, damage - 1);
     enemy.hp -= damage;
+    if (enemy.isBoss) this.callbacks.onBossState?.({ name: enemy.name, hp: Math.max(0, enemy.hp), maxHp: enemy.maxHp, phase: this.getBossPhase(enemy).name });
     if (enemy.hp <= 0) {
       enemy.alive = false;
-      this.score += 100;
+      this.score += enemy.isBoss ? 600 : 100;
       this.callbacks.onScore?.(this.score);
       this.emit('hit');
-      this.burst(enemy.x + enemy.w / 2, enemy.y + 5, '#ffd166');
+      this.burst(enemy.x + enemy.w / 2, enemy.y + 5, enemy.isBoss ? enemy.color : '#ffd166');
+      if (enemy.isBoss) {
+        this.callbacks.onBossDefeated?.(enemy.name);
+      } else if (enemy.behavior === 'split-on-hit' && !enemy.hasSplit) {
+        enemy.hasSplit = true;
+        for (let i = 0; i < 2; i++) this.enemies.push({
+          ...getEnemyType('patrol'), id: `${enemy.id}-split-${i}`, typeId: 'patrol',
+          x: enemy.x + (i ? 12 : -12), y: enemy.y + 3, baseY: enemy.y + 3,
+          w: 9, h: 12, hp: 1, maxHp: 1, alive: true, active: true, phase: i, cooldown: 2, facing: -1, small: true,
+        });
+      }
     } else {
-      this.burst(enemy.x + enemy.w / 2, enemy.y + 5, '#ff9d42');
+      this.burst(enemy.x + enemy.w / 2, enemy.y + 5, enemy.isBoss ? enemy.color : '#ff9d42');
     }
   }
 
   updateEnemies(dt) {
     const p = this.player;
+    this.activateBosses();
     for (const enemy of this.enemies) {
-      if (!enemy.alive) continue;
+      if (!enemy.alive || enemy.active === false) continue;
       enemy.phase += dt;
-      enemy.x += Math.sin(enemy.phase * 2.2) * 7 * dt;
-      const sameLane = Math.abs((p.y + p.h) - FLOOR) < 2;
-      if (Math.abs((p.x + p.w / 2) - (enemy.x + enemy.w / 2)) < 11 && sameLane && p.invulnerable <= 0) this.damagePlayer();
+      if (enemy.isBoss) {
+        this.updateBoss(enemy, dt);
+        continue;
+      }
+      const distance = p.x - enemy.x;
+      enemy.facing = distance < 0 ? -1 : 1;
+      switch (enemy.behavior) {
+        case 'patrol':
+          enemy.x += Math.sin(enemy.phase * 2.2) * enemy.speed * dt;
+          break;
+        case 'charge':
+          if (Math.abs(distance) < 230) enemy.x += Math.sign(distance) * enemy.speed * dt;
+          else enemy.x += Math.sin(enemy.phase * 1.8) * enemy.speed * 0.25 * dt;
+          break;
+        case 'vehicle-charge':
+          enemy.x += enemy.travelDirection * enemy.speed * dt;
+          if (enemy.x < this.camera - 20 || enemy.x > this.worldWidth - enemy.w - 8) enemy.travelDirection *= -1;
+          break;
+        case 'sine-flight':
+          enemy.y = enemy.baseY + Math.sin(enemy.phase * 2.8) * 16;
+          enemy.x += Math.sin(enemy.phase) * enemy.speed * 0.25 * dt;
+          break;
+        case 'hop':
+          enemy.y = enemy.baseY - Math.abs(Math.sin(enemy.phase * 3.2)) * 18;
+          enemy.x += Math.sin(enemy.phase) * enemy.speed * 0.45 * dt;
+          break;
+        case 'aimed-shot':
+        case 'turret-burst':
+        case 'paper-fan':
+          enemy.cooldown -= dt;
+          if (enemy.cooldown <= 0 && Math.abs(distance) < 280) this.fireEnemyPattern(enemy);
+          break;
+        case 'front-guard':
+          if (Math.abs(distance) < 140) enemy.x += Math.sign(distance) * enemy.speed * dt;
+          break;
+        case 'split-on-hit':
+          enemy.x += Math.sin(enemy.phase * 2) * enemy.speed * 0.6 * dt;
+          break;
+        default:
+          enemy.x += Math.sin(enemy.phase * 2) * 10 * dt;
+      }
+      enemy.x = Math.max(8, Math.min(this.worldWidth - 24, enemy.x));
+      const overlaps = p.x < enemy.x + enemy.w && p.x + p.w > enemy.x && p.y < enemy.y + enemy.h && p.y + p.h > enemy.y;
+      if (overlaps && p.invulnerable <= 0) this.damagePlayer();
+    }
+    const blockingBoss = this.enemies.find((enemy) => enemy.isBoss && enemy.alive && enemy.active);
+    if (blockingBoss && p.x > blockingBoss.x - p.w - 2) p.x = blockingBoss.x - p.w - 2;
+  }
+
+  activateBosses() {
+    const mini = this.enemies.find((enemy) => enemy.isBoss && enemy.bossOrder === 0);
+    const final = this.enemies.find((enemy) => enemy.isBoss && enemy.bossOrder === 1);
+    if (mini?.alive && !mini.active && this.player.x >= mini.x - 145) {
+      mini.active = true;
+      this.callbacks.onBossWarning?.(mini.name);
+    }
+    if (mini && !mini.alive && final?.alive && !final.active && this.player.x >= final.x - 145) {
+      final.active = true;
+      this.callbacks.onBossWarning?.(final.name);
+    }
+  }
+
+  getBossPhase(boss) {
+    if (!boss.phases?.length) return { name: boss.name, attack: boss.attack };
+    const lostRatio = 1 - Math.max(0, boss.hp) / boss.maxHp;
+    const index = Math.min(boss.phases.length - 1, Math.floor(lostRatio * boss.phases.length));
+    return boss.phases[index];
+  }
+
+  updateBoss(boss, dt) {
+    boss.y = boss.baseY + Math.sin(this.elapsed * 2 + boss.bossOrder) * (boss.bossOrder ? 3 : 7);
+    boss.cooldown -= dt;
+    if (boss.cooldown <= 0) this.fireBossPattern(boss);
+    const p = this.player;
+    const touchesPlayer = p.x < boss.x + boss.w && p.x + p.w > boss.x && p.y < boss.y + boss.h && p.y + p.h > boss.y;
+    if (touchesPlayer && p.invulnerable <= 0) this.damagePlayer();
+  }
+
+  fireEnemyPattern(enemy) {
+    const p = this.player;
+    const originX = enemy.x + enemy.w / 2, originY = enemy.y + enemy.h / 2;
+    const aimed = Math.atan2((p.y + p.h / 2) - originY, (p.x + p.w / 2) - originX);
+    const angles = enemy.behavior === 'paper-fan' ? [-0.38, -0.18, 0, 0.18, 0.38] : enemy.behavior === 'turret-burst' ? [-0.16, 0, 0.16] : [0];
+    for (const offset of angles) this.spawnEnemyBullet(originX, originY, Math.cos(aimed + offset) * 78, Math.sin(aimed + offset) * 78, enemy.color || '#ff8b67');
+    enemy.cooldown = enemy.behavior === 'turret-burst' ? 2.6 : enemy.behavior === 'paper-fan' ? 2.1 : 1.8;
+  }
+
+  fireBossPattern(boss) {
+    const phase = this.getBossPhase(boss);
+    const attack = phase.attack || boss.attack;
+    const p = this.player;
+    const ox = boss.x + boss.w / 2, oy = boss.y + boss.h / 2;
+    const aim = Math.atan2((p.y + p.h / 2) - oy, (p.x + p.w / 2) - ox);
+    const emit = (angle, speed = 92) => this.spawnEnemyBullet(ox, oy, Math.cos(angle) * speed, Math.sin(angle) * speed, boss.color || '#ff715f', 3);
+    if (attack.includes('orbit') || attack.includes('pulse')) {
+      for (let i = 0; i < 8; i++) emit((Math.PI * 2 * i) / 8 + boss.phase, 68);
+    } else if (attack.includes('charge') || attack.includes('advance')) {
+      boss.x += Math.sign(p.x - boss.x) * 26;
+      for (const offset of [-0.3, 0, 0.3]) emit(aim + offset, 86);
+    } else if (attack.includes('suction')) {
+      p.x += Math.sign(boss.x - p.x) * 14;
+      for (const offset of [-0.2, 0.2]) emit(aim + offset, 75);
+    } else if (attack.includes('sweep') || attack.includes('pendulum')) {
+      for (let i = -2; i <= 2; i++) emit(aim + i * 0.24 + Math.sin(boss.phase) * 0.2, 82);
+    } else if (attack.includes('grid') || attack.includes('rewrite') || attack.includes('decree')) {
+      for (const x of [0.2, 0.42, 0.64, 0.84]) this.spawnEnemyBullet(this.camera + WIDTH * x, 20, 0, 90, boss.color || '#e5c15d', 3);
+    } else if (attack.includes('fan') || attack.includes('wave') || attack.includes('barrage') || attack.includes('crossfire') || attack.includes('echo') || attack.includes('decoy') || attack.includes('salvo')) {
+      for (const offset of [-0.36, -0.18, 0, 0.18, 0.36]) emit(aim + offset, 86);
+    } else {
+      emit(aim, 96);
+    }
+    boss.cooldown = boss.phases?.length ? Math.max(0.52, 1.3 - boss.bossOrder * 0.12) : 1.45;
+  }
+
+  spawnEnemyBullet(x, y, vx, vy, color, size = 2) {
+    this.enemyBullets.push({ x, y, vx, vy, color, size, life: 4 });
+  }
+
+  updateEnemyBullets(dt) {
+    const p = this.player;
+    for (const bullet of this.enemyBullets) {
+      bullet.x += bullet.vx * dt;
+      bullet.y += bullet.vy * dt;
+      bullet.life -= dt;
+      if (bullet.x >= p.x && bullet.x <= p.x + p.w && bullet.y >= p.y && bullet.y <= p.y + p.h && p.invulnerable <= 0) {
+        this.damagePlayer();
+        bullet.life = 0;
+      }
+    }
+    this.enemyBullets = this.enemyBullets.filter((bullet) => bullet.life > 0 && bullet.x > this.camera - 20 && bullet.x < this.camera + WIDTH + 20 && bullet.y > -20 && bullet.y < HEIGHT + 20);
+  }
+
+  updateWorldHazards() {
+    if (this.level.mechanic.effect !== 'trenches' || !this.player.onGround || this.hazardCooldown > 0) return;
+    const trench = [0.46, 0.73].some((ratio) => Math.abs(this.player.x - this.worldWidth * ratio) < 9);
+    if (trench) {
+      this.hazardCooldown = 1.1;
+      this.damagePlayer();
     }
   }
 
@@ -299,6 +524,7 @@ export class Game {
     if (this.player.invulnerable > 0) this.player.invulnerable = Math.max(0, this.player.invulnerable - dt);
     if (this.powerups.speed > 0) this.powerups.speed = Math.max(0, this.powerups.speed - dt);
     if (this.powerups.shield > 0) this.powerups.shield = Math.max(0, this.powerups.shield - dt);
+    if (this.hazardCooldown > 0) this.hazardCooldown = Math.max(0, this.hazardCooldown - dt);
   }
 
   updateCheckpoints() {
@@ -323,36 +549,46 @@ export class Game {
     const c = this.ctx;
     const cam = this.camera;
     c.imageSmoothingEnabled = false;
+    const palette = this.level.palette;
     c.clearRect(0, 0, WIDTH, HEIGHT);
-    c.fillStyle = '#86c6bd'; c.fillRect(0, 0, WIDTH, HEIGHT);
-    c.fillStyle = '#e5c57d'; c.fillRect(0, 0, WIDTH, 63);
-    c.fillStyle = '#659b83';
+    c.fillStyle = palette.horizon; c.fillRect(0, 0, WIDTH, HEIGHT);
+    c.fillStyle = palette.sky; c.fillRect(0, 0, WIDTH, 63);
+    c.fillStyle = palette.far;
     for (let x = -50 - (cam * 0.15 % 80); x < WIDTH + 80; x += 80) {
-      c.fillRect(x, 54, 18, 54); c.fillRect(x + 7, 42, 15, 20); c.fillRect(x - 6, 62, 12, 16);
-      c.fillStyle = '#447c6c'; c.fillRect(x + 2, 77, 5, 28); c.fillStyle = '#659b83';
+      if (['puerto', 'ferrocarril', 'ciudad-industrial', 'oficina-nocturna', 'arena-de-la-grieta'].includes(this.level.theme)) {
+        c.fillRect(x + 5, 57, 28, 50); c.fillRect(x + 9, 47, 20, 12);
+        c.fillStyle = palette.accent;
+        for (let row = 0; row < 3; row++) c.fillRect(x + 10 + row * 6, 65, 3, 4);
+        c.fillStyle = palette.far;
+      } else {
+        c.fillRect(x, 62, 40, 46); c.fillRect(x + 10, 48, 22, 24);
+        c.fillStyle = palette.accent; c.fillRect(x + 12, 70, 4, 3); c.fillRect(x + 28, 81, 3, 4);
+        c.fillStyle = palette.far;
+      }
     }
-    c.fillStyle = '#a4b77a'; c.fillRect(0, 105, WIDTH, 15);
-    c.fillStyle = '#426b55'; c.fillRect(0, FLOOR, WIDTH, HEIGHT - FLOOR);
+    c.fillStyle = palette.accent; c.fillRect(0, 105, WIDTH, 15);
+    c.fillStyle = palette.ground; c.fillRect(0, FLOOR, WIDTH, HEIGHT - FLOOR);
     for (let x = -((cam * 0.6) % 18); x < WIDTH; x += 18) {
-      c.fillStyle = x % 36 === 0 ? '#6d9155' : '#557c4e'; c.fillRect(x, FLOOR - 2, 9, 3);
-      c.fillStyle = '#b49158'; c.fillRect(x + 5, FLOOR + 7, 3, 2);
+      c.fillStyle = x % 36 === 0 ? palette.far : palette.platform; c.fillRect(x, FLOOR - 2, 9, 3);
+      c.fillStyle = palette.accent; c.fillRect(x + 5, FLOOR + 7, 3, 2);
     }
-    for (const platform of PLATFORMS) {
+    for (const platform of this.platforms) {
       const x = Math.round(platform.x - cam);
       if (x + platform.w < 0 || x > WIDTH) continue;
-      c.fillStyle = '#b27d45'; c.fillRect(x, platform.y, platform.w, 5);
-      c.fillStyle = '#d9b469'; c.fillRect(x, platform.y, platform.w, 2);
-      c.fillStyle = '#654a38'; c.fillRect(x + 5, platform.y + 5, 3, FLOOR - platform.y - 5);
+      c.fillStyle = palette.platform; c.fillRect(x, platform.y, platform.w, 5);
+      c.fillStyle = palette.accent; c.fillRect(x, platform.y, platform.w, 2);
+      c.fillStyle = palette.ground; c.fillRect(x + 5, platform.y + 5, 3, FLOOR - platform.y - 5);
     }
     for (const checkpoint of CHECKPOINTS) this.drawCheckpoint(checkpoint, cam);
     for (const pickup of this.pickups) if (!pickup.taken) this.drawPickup(pickup, cam);
-    const signX = 1200 - cam;
+    const signX = this.worldWidth - 72 - cam;
     if (signX > -40 && signX < WIDTH + 20) {
       c.fillStyle = '#634932'; c.fillRect(signX, FLOOR - 32, 4, 32);
       c.fillStyle = '#f2d48a'; c.fillRect(signX - 18, FLOOR - 44, 42, 15);
       c.fillStyle = '#613d32'; c.font = '6px monospace'; c.fillText('ESTABILIDAD →', signX - 16, FLOOR - 34);
     }
-    for (const enemy of this.enemies) if (enemy.alive) this.drawEnemy(enemy, cam, time);
+    for (const enemy of this.enemies) if (enemy.alive && enemy.active !== false) this.drawEnemy(enemy, cam, time);
+    for (const bullet of this.enemyBullets) this.drawEnemyBullet(bullet, cam);
     for (const bullet of this.bullets) this.drawBullet(bullet, cam);
     for (const particle of this.particles) {
       c.globalAlpha = Math.max(0, particle.life * 2);
@@ -396,14 +632,47 @@ export class Game {
 
   drawEnemy(enemy, cam, time) {
     const c = this.ctx, x = Math.round(enemy.x - cam), y = Math.round(enemy.y);
-    if (x < -20 || x > WIDTH + 20) return;
+    if (x < -48 || x > WIDTH + 48) return;
+    if (enemy.isBoss) {
+      c.fillStyle = '#202b36'; c.fillRect(x + 3, y + 10, enemy.w - 6, enemy.h - 10);
+      c.fillStyle = enemy.color; c.fillRect(x + 2, y + 5, enemy.w - 4, 19);
+      c.fillStyle = '#f0d7a0'; c.fillRect(x + 8, y + 9, enemy.w - 16, 5);
+      c.fillStyle = '#26343d'; c.fillRect(x + 10, y + 11, 2, 2); c.fillRect(x + enemy.w - 12, y + 11, 2, 2);
+      c.fillStyle = '#202b36'; c.fillRect(x + 4, y + enemy.h - 3, 7, 4); c.fillRect(x + enemy.w - 11, y + enemy.h - 3, 7, 4);
+      c.fillStyle = '#101a24'; c.fillRect(x - 4, y - 5, enemy.w + 8, 3);
+      c.fillStyle = '#ff7465'; c.fillRect(x - 4, y - 5, (enemy.w + 8) * Math.max(0, enemy.hp / enemy.maxHp), 3);
+      c.fillStyle = '#fff0d0'; c.font = '6px monospace'; c.fillText(enemy.name.toUpperCase(), x - 8, y - 8);
+      return;
+    }
     const wobble = Math.sin(time / 130 + enemy.phase) > 0 ? 1 : 0;
-    c.fillStyle = '#26323b'; c.fillRect(x + 2, y + 3 + wobble, 9, 13);
-    c.fillStyle = '#cf6758'; c.fillRect(x + 1, y + 1, 11, 6);
-    c.fillStyle = '#f1d39a'; c.fillRect(x + 3, y + 3, 7, 3);
-    c.fillStyle = '#273c45'; c.fillRect(x, y + 9, 13, 3);
-    c.fillStyle = '#d8e6d7'; c.fillRect(x + (Math.sin(time / 220 + enemy.phase) > 0 ? 8 : 3), y + 4, 2, 1);
-    c.fillStyle = '#222d32'; c.fillRect(x + 2, y + 15, 3, 2); c.fillRect(x + 9, y + 15, 3, 2);
+    c.fillStyle = '#26323b';
+    if (enemy.behavior === 'vehicle-charge') {
+      c.fillStyle = enemy.color; c.fillRect(x, y + 3, enemy.w, enemy.h - 4);
+      c.fillStyle = '#e9d8ae'; c.fillRect(x + 4, y, enemy.w - 8, 6);
+      c.fillStyle = '#26323b'; c.fillRect(x + 3, y + enemy.h - 3, 5, 4); c.fillRect(x + enemy.w - 8, y + enemy.h - 3, 5, 4);
+    } else if (enemy.kind === 'air') {
+      c.fillStyle = enemy.color; c.fillRect(x + 3, y + 3 + wobble, enemy.w - 6, enemy.h - 5);
+      c.fillRect(x, y + 5, 5, 3); c.fillRect(x + enemy.w - 5, y + 5, 5, 3);
+      c.fillStyle = '#17242b'; c.fillRect(x + 6, y + 5, 2, 2);
+      return;
+    }
+    if (enemy.behavior === 'turret-burst') {
+      c.fillStyle = enemy.color; c.fillRect(x + 1, y + 3, enemy.w - 2, enemy.h - 3);
+      c.fillStyle = '#222d36'; c.fillRect(x + 4, y, 7, 6); c.fillRect(x + (enemy.facing > 0 ? enemy.w - 3 : -5), y + 8, 8, 3);
+    } else {
+      c.fillStyle = enemy.color || '#cf6758'; c.fillRect(x + 1, y + 1, enemy.w - 2, 7);
+      c.fillStyle = '#26323b'; c.fillRect(x + 2, y + 7, enemy.w - 4, enemy.h - 9);
+      c.fillStyle = '#f1d39a'; c.fillRect(x + 3, y + 3, enemy.w - 6, 3);
+      if (enemy.behavior === 'front-guard') { c.fillStyle = '#c9d4db'; c.fillRect(x + (enemy.facing > 0 ? enemy.w - 3 : 0), y + 5, 4, 11); }
+      if (enemy.behavior === 'paper-fan') { c.fillStyle = '#f5e8bd'; c.fillRect(x - 2, y + 2, 4, 5); }
+      c.fillStyle = '#222d32'; c.fillRect(x + 2, y + enemy.h - 3, 4, 3); c.fillRect(x + enemy.w - 6, y + enemy.h - 3, 4, 3);
+    }
+  }
+
+  drawEnemyBullet(bullet, cam) {
+    const c = this.ctx, x = Math.round(bullet.x - cam), y = Math.round(bullet.y);
+    c.fillStyle = bullet.color; c.fillRect(x - bullet.size, y - bullet.size, bullet.size * 2, bullet.size * 2);
+    c.fillStyle = '#fff2cd'; c.fillRect(x - 1, y - 1, 2, 2);
   }
 
   drawPlayer(c, time) {
